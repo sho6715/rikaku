@@ -120,6 +120,7 @@ float MOT_getJerk( void )
 void MOT_goBlock_AccConstDec( float f_fin, enMOT_ST_TYPE en_type, enMOT_GO_ST_TYPE en_goType )
 {
 	stCTRL_DATA		st_data;					// CTRLdata
+	float			f_calcTime;
 	GYRO_staErrChkAngle();
 
 	/* ================ */
@@ -136,13 +137,14 @@ void MOT_goBlock_AccConstDec( float f_fin, enMOT_ST_TYPE en_type, enMOT_GO_ST_TY
 		else{
 			st_data.en_ctrl_type		= CTRL_SKEW_ACC;
 		}
+		f_calcTime 					= st_Info.f_mot_trgtAcc1/st_Info.f_mot_jerk;
 		st_data.f_ctrl_jerk			= st_Info.f_mot_jerk;
 		st_data.f_ctrl_trgtAcc		= st_Info.f_mot_trgtAcc1;		// 加速度指定
 		st_data.f_ctrl_nowAcc		= 0;
 		st_data.f_ctrl_now			= st_Info.f_mot_now;		// 現在速度
-		st_data.f_ctrl_trgt			= st_Info.f_mot_now+st_Info.f_mot_accjerk_v;		// 目標速度
+		st_data.f_ctrl_trgt			= st_Info.f_mot_now+st_Info.f_mot_jerk*f_calcTime*f_calcTime/2.0f;		// 目標速度
 		st_data.f_ctrl_nowDist		= 0;				// 進んでいない
-		st_data.f_ctrl_dist			= st_Info.f_mot_l1_accjerk;			// 加速距離
+		st_data.f_ctrl_dist			= st_Info.f_mot_jerk*f_calcTime*f_calcTime*f_calcTime/6.0f + f_MotNowSpeed*f_calcTime;		// 加速距離
 		st_data.f_ctrl_jerkAngle		= 0;
 		st_data.f_ctrl_nowAccAngle		= 0;
 		st_data.f_ctrl_trgtAccAngle		= 0;				// 角加速度
@@ -155,7 +157,7 @@ void MOT_goBlock_AccConstDec( float f_fin, enMOT_ST_TYPE en_type, enMOT_GO_ST_TY
 		CTRL_clrSpeedErrSum();
 		CTRL_setData( &st_data );						// データセット
 		DCM_staMotAll();							// モータON
-		while( Get_NowDist() < st_Info.f_mot_l1_accjerk ){					// 指定距離到達待ち
+		while( Get_NowDist() < st_data.f_ctrl_dist ){					// 指定距離到達待ち
 			if( SYS_isOutOfCtrl() == TRUE ){
 				CTRL_stop();
 				DCM_brakeMot( DCM_R );		
@@ -170,10 +172,10 @@ void MOT_goBlock_AccConstDec( float f_fin, enMOT_ST_TYPE en_type, enMOT_GO_ST_TY
 		st_data.f_ctrl_jerk			= 0;
 		st_data.f_ctrl_trgtAcc		= st_Info.f_mot_trgtAcc1;		// 加速度指定
 		st_data.f_ctrl_nowAcc		= st_Info.f_mot_trgtAcc1;
-		st_data.f_ctrl_now			= st_Info.f_mot_now+st_Info.f_mot_accjerk_v;		// 現在速度
-		st_data.f_ctrl_trgt			= st_Info.f_mot_trgt - st_Info.f_mot_accjerk_v;		// 目標速度
-		st_data.f_ctrl_nowDist		= st_Info.f_mot_l1_accjerk;				// 進んでいない
-		st_data.f_ctrl_dist			= st_Info.f_mot_l1_accjerk+st_Info.f_mot_l1_accconst;			// 加速距離
+		st_data.f_ctrl_now			= st_data.f_ctrl_trgt;		// 現在速度
+		st_data.f_ctrl_trgt			= st_Info.f_mot_trgt - st_Info.f_mot_jerk*f_calcTime*f_calcTime/2.0f;		// 目標速度
+		st_data.f_ctrl_nowDist		= st_data.f_ctrl_dist;				// 進んでいない
+		st_data.f_ctrl_dist			= st_Info.f_mot_l1 - (st_data.f_ctrl_trgt*f_calcTime-st_Info.f_mot_trgtAcc1*f_calcTime*f_calcTime/6.0);			// 加速距離
 		st_data.f_ctrl_jerkAngle		= 0;
 		st_data.f_ctrl_nowAccAngle		= 0;
 		st_data.f_ctrl_trgtAccAngle		= 0;				// 角加速度
@@ -185,7 +187,7 @@ void MOT_goBlock_AccConstDec( float f_fin, enMOT_ST_TYPE en_type, enMOT_GO_ST_TY
 //		CTRL_clrData();								// 設定データをクリア
 		CTRL_setData( &st_data );						// データセット
 		DCM_staMotAll();							// モータON
-		while( Get_NowDist() < (st_Info.f_mot_l1_accjerk + st_Info.f_mot_l1_accconst)){					// 指定距離到達待ち
+		while( Get_NowDist() < st_data.f_ctrl_dist){					// 指定距離到達待ち
 			if( SYS_isOutOfCtrl() == TRUE ){
 				CTRL_stop();
 				DCM_brakeMot( DCM_R );		
@@ -200,9 +202,9 @@ void MOT_goBlock_AccConstDec( float f_fin, enMOT_ST_TYPE en_type, enMOT_GO_ST_TY
 		st_data.f_ctrl_jerk			= st_Info.f_mot_jerk*(-1.0);
 		st_data.f_ctrl_trgtAcc		= 0;		// 加速度指定
 		st_data.f_ctrl_nowAcc		= st_Info.f_mot_trgtAcc1;
-		st_data.f_ctrl_now			= st_Info.f_mot_trgt-st_Info.f_mot_accjerk_v;		// 現在速度
+		st_data.f_ctrl_now			= st_data.f_ctrl_trgt;		// 現在速度
 		st_data.f_ctrl_trgt			= st_Info.f_mot_trgt;		// 目標速度
-		st_data.f_ctrl_nowDist		= st_Info.f_mot_l1_accjerk + st_Info.f_mot_l1_accconst;				
+		st_data.f_ctrl_nowDist		= st_data.f_ctrl_dist;				
 		st_data.f_ctrl_dist			= st_Info.f_mot_l1;			// 加速距離
 		st_data.f_ctrl_jerkAngle		= 0;
 		st_data.f_ctrl_nowAccAngle		= 0;
@@ -215,7 +217,7 @@ void MOT_goBlock_AccConstDec( float f_fin, enMOT_ST_TYPE en_type, enMOT_GO_ST_TY
 //		CTRL_clrData();								// 設定データをクリア
 		CTRL_setData( &st_data );						// データセット
 		DCM_staMotAll();							// モータON
-		while( Get_NowDist() < st_Info.f_mot_l1 ){					// 指定距離到達待ち
+		while( Get_NowDist() < st_data.f_ctrl_dist ){					// 指定距離到達待ち
 			if( SYS_isOutOfCtrl() == TRUE ){
 				CTRL_stop();
 				DCM_brakeMot( DCM_R );		
@@ -257,7 +259,7 @@ void MOT_goBlock_AccConstDec( float f_fin, enMOT_ST_TYPE en_type, enMOT_GO_ST_TY
 		CTRL_clrData();										// 設定データをクリア
 	}
 	CTRL_setData( &st_data );						// データセット
-	while( Get_NowDist() < st_Info.f_mot_l1_2 ){				// 指定距離到達待ち
+	while( Get_NowDist() < st_data.f_ctrl_dist ){				// 指定距離到達待ち
 		if( SYS_isOutOfCtrl() == TRUE ){
 			CTRL_stop();
 			DCM_brakeMot( DCM_R );		
@@ -280,13 +282,14 @@ void MOT_goBlock_AccConstDec( float f_fin, enMOT_ST_TYPE en_type, enMOT_GO_ST_TY
 		else{
 			st_data.en_ctrl_type		= CTRL_SKEW_DEC;
 		}
+		f_calcTime 					= st_Info.f_mot_trgtAcc3/st_Info.f_mot_jerk;
 		st_data.f_ctrl_jerk			= st_Info.f_mot_jerk*(-1.0) ;
 		st_data.f_ctrl_trgtAcc		= st_Info.f_mot_trgtAcc3*(-1.0);		// 減速
 		st_data.f_ctrl_nowAcc		= 0;
 		st_data.f_ctrl_now			= st_Info.f_mot_trgt;			// 現在速度
-		st_data.f_ctrl_trgt			= st_Info.f_mot_trgt - st_Info.f_mot_decjerk_v;			// 最終速度
+		st_data.f_ctrl_trgt			= st_Info.f_mot_trgt - st_Info.f_mot_jerk*f_calcTime*f_calcTime/2.0f;			// 最終速度
 		st_data.f_ctrl_nowDist		= st_Info.f_mot_l1_2;			// 等速完了位置
-		st_data.f_ctrl_dist			= st_Info.f_mot_l1_2 + st_Info.f_mot_l3_decjerk;			// 全移動完了位置
+		st_data.f_ctrl_dist			= st_Info.f_mot_l1_2 + (st_data.f_ctrl_trgt*f_calcTime-st_data.f_ctrl_trgtAcc*f_calcTime*f_calcTime/6.0);			// 全移動完了位置
 		st_data.f_ctrl_jerkAngle		= 0;
 		st_data.f_ctrl_nowAccAngle		= 0;
 		st_data.f_ctrl_trgtAccAngle		= 0;				// 角加速度
@@ -296,7 +299,7 @@ void MOT_goBlock_AccConstDec( float f_fin, enMOT_ST_TYPE en_type, enMOT_GO_ST_TY
 		st_data.f_ctrl_angle			= 0;						// 目標角度
 		st_data.f_ctrl_time 			= 0;						// 目標時間 [sec] ← 指定しない
 		CTRL_setData( &st_data );							// データセット
-		while( Get_NowDist() < ( st_Info.f_mot_l1_2 + st_Info.f_mot_l3_decjerk ) ){		// 指定距離到達待ち
+		while( Get_NowDist() < ( st_data.f_ctrl_dist ) ){		// 指定距離到達待ち
 			if( SYS_isOutOfCtrl() == TRUE ){
 				CTRL_stop();
 				DCM_brakeMot( DCM_R );		
@@ -313,10 +316,10 @@ void MOT_goBlock_AccConstDec( float f_fin, enMOT_ST_TYPE en_type, enMOT_GO_ST_TY
 		st_data.f_ctrl_jerk			= 0 ;
 		st_data.f_ctrl_trgtAcc		= st_Info.f_mot_trgtAcc3*(-1.0);		// 減速
 		st_data.f_ctrl_nowAcc		= st_Info.f_mot_trgtAcc3*(-1.0);
-		st_data.f_ctrl_now			= st_Info.f_mot_trgt - st_Info.f_mot_decjerk_v;			// 現在速度
-		st_data.f_ctrl_trgt			= st_Info.f_mot_last + st_Info.f_mot_decjerk_v;			// 最終速度
-		st_data.f_ctrl_nowDist		= st_Info.f_mot_l1_2 + st_Info.f_mot_l3_decjerk;			// 等速完了位置
-		st_data.f_ctrl_dist			= st_Info.f_mot_l1_2 + st_Info.f_mot_l3_decjerk+st_Info.f_mot_l3_decconst;			// 全移動完了位置
+		st_data.f_ctrl_now			= st_data.f_ctrl_trgt;			// 現在速度
+		st_data.f_ctrl_trgt			= st_Info.f_mot_last + st_Info.f_mot_jerk*f_calcTime*f_calcTime/2.0f;			// 最終速度
+		st_data.f_ctrl_nowDist		= st_data.f_ctrl_dist;			// 等速完了位置
+		st_data.f_ctrl_dist			= st_Info.f_mot_dist - st_data.f_ctrl_trgtAcc*f_calcTime*f_calcTime/6.0;			// 全移動完了位置
 		st_data.f_ctrl_jerkAngle		= 0;
 		st_data.f_ctrl_nowAccAngle		= 0;
 		st_data.f_ctrl_trgtAccAngle		= 0;				// 角加速度
@@ -326,7 +329,7 @@ void MOT_goBlock_AccConstDec( float f_fin, enMOT_ST_TYPE en_type, enMOT_GO_ST_TY
 		st_data.f_ctrl_angle			= 0;						// 目標角度
 		st_data.f_ctrl_time 			= 0;						// 目標時間 [sec] ← 指定しない
 		CTRL_setData( &st_data );							// データセット
-		while( Get_NowDist() < ( st_Info.f_mot_l1_2 + st_Info.f_mot_l3_decjerk+st_Info.f_mot_l3_decconst ) ){		// 指定距離到達待ち
+		while( Get_NowDist() < ( st_data.f_ctrl_dist ) ){		// 指定距離到達待ち
 			if( SYS_isOutOfCtrl() == TRUE ){
 				CTRL_stop();
 				DCM_brakeMot( DCM_R );		
@@ -344,9 +347,9 @@ void MOT_goBlock_AccConstDec( float f_fin, enMOT_ST_TYPE en_type, enMOT_GO_ST_TY
 		st_data.f_ctrl_jerk			= st_Info.f_mot_jerk ;
 		st_data.f_ctrl_trgtAcc		= 0;		// 減速
 		st_data.f_ctrl_nowAcc		= st_Info.f_mot_trgtAcc3*(-1.0);
-		st_data.f_ctrl_now			= st_Info.f_mot_last + st_Info.f_mot_decjerk_v;			// 現在速度
+		st_data.f_ctrl_now			= st_data.f_ctrl_trgt;			// 現在速度
 		st_data.f_ctrl_trgt			= st_Info.f_mot_last;			// 最終速度
-		st_data.f_ctrl_nowDist		= st_Info.f_mot_l1_2 + st_Info.f_mot_l3_decjerk+st_Info.f_mot_l3_decconst;			// 等速完了位置
+		st_data.f_ctrl_nowDist		= st_data.f_ctrl_dist;			// 等速完了位置
 		st_data.f_ctrl_dist			= st_Info.f_mot_dist;			// 全移動完了位置
 		st_data.f_ctrl_jerkAngle		= 0;
 		st_data.f_ctrl_nowAccAngle		= 0;
@@ -357,7 +360,7 @@ void MOT_goBlock_AccConstDec( float f_fin, enMOT_ST_TYPE en_type, enMOT_GO_ST_TY
 		st_data.f_ctrl_angle			= 0;						// 目標角度
 		st_data.f_ctrl_time 			= 0;						// 目標時間 [sec] ← 指定しない
 		CTRL_setData( &st_data );							// データセット
-		while( Get_NowDist() < ( st_Info.f_mot_dist ) ){		// 指定距離到達待ち
+		while( Get_NowDist() < ( st_data.f_ctrl_dist ) ){		// 指定距離到達待ち
 			if( SYS_isOutOfCtrl() == TRUE ){
 				CTRL_stop();
 				DCM_brakeMot( DCM_R );		
@@ -453,515 +456,228 @@ void MOT_goBlock_AccConstDec( float f_fin, enMOT_ST_TYPE en_type, enMOT_GO_ST_TY
 //	CTRL_clrNowData();
 	CTRL_setNowData_Err(/*st_data.f_dist,*/st_data.f_ctrl_angle);
 }
+/* ====================================================================
+ * ヘルパー関数: S字加速/減速に必要な「厳密な移動距離」を計算
+ * ==================================================================== */
+static float calc_S_Curve_Distance(float v_start, float v_target, float a_max, float jerk)
+{
+    float delta_v = fabsf(v_target - v_start);
+    if (delta_v < 1e-5f) return 0.0f; // 速度差がない場合は0
 
+    float t_j = a_max / jerk;                     // 最大加速度に達するまでの時間
+    float v_j = 0.5f * jerk * t_j * t_j;          // 1回のジャークで変化する速度量
+
+    if (delta_v >= 2.0f * v_j) {
+        /* [ケース1] 台形加速度パターン (最大加速度 a_max に到達する) */
+        float t_const = (delta_v - 2.0f * v_j) / a_max; // 等加速度区間の時間
+        float t_total = t_const + 2.0f * t_j;          // 変速にかかる全時間
+        return (v_start + v_target) * 0.5f * t_total;  // 平均速度 × 時間 = 移動距離
+    } else {
+        /* [ケース2] 三角加速度パターン (最大加速度 a_max に到達しない) */
+        float t_j_prime = sqrtf(delta_v / jerk);       // 実効ジャーク時間
+        return (v_start + v_target) * t_j_prime;       // 平均速度 × 時間 = 移動距離
+    }
+}
+
+/* ====================================================================
+ * ヘルパー関数: 2分探索による到達可能「最高速度」の算出
+ * ==================================================================== */
+static float calc_Target_Speed_BinarySearch(float v_now, float v_limit, float v_fin, 
+                                           float a_acc, float a_dec, float jerk, float dist)
+{
+    float v_low = (v_now > v_fin) ? v_now : v_fin; // 下限: 現在速度と最終速度の大きい方
+    float v_high = v_limit;                        // 上限: 本来の目標速度
+    float v_mid = v_low;
+
+    // 15回の繰り返しで誤差は (v_limit - v_low) / 32768 となり、実用上十分な精度(ミリmm/s以下)になります
+    for (int i = 0; i < 15; i++) {
+        v_mid = (v_low + v_high) * 0.5f;
+
+        // v_mid まで加速し、そこから v_fin まで減速するのに必要な距離
+        float d_acc = calc_S_Curve_Distance(v_now, v_mid, a_acc, jerk);
+        float d_dec = calc_S_Curve_Distance(v_mid, v_fin, a_dec, jerk);
+
+        if ((d_acc + d_dec) > dist) {
+            v_high = v_mid; // 距離オーバーなら目標速度を下げる
+        } else {
+            v_low = v_mid;  // 余裕があるなら目標速度を上げる
+        }
+    }
+    return v_mid;
+}
+
+/* ====================================================================
+ * 1. 台形加速 (通常のパターン)
+ * ==================================================================== */
 void MOT_setData_ACC_CONST_DEC( float f_num, float f_fin, enMOT_GO_ST_TYPE en_type )
 {
-	float			f_l3;						// 第3移動距離[m]
-	float			f_1blockDist;				// 1区画の距離[m]
+    float f_1blockDist = (MOT_GO_ST_NORMAL == en_type) ? BLOCK : BLOCK_SKEW;
 
-	float			f_accTime;
+    st_Info.f_mot_jerk     = MOT_getJerk();
+    st_Info.f_mot_trgtAcc1 = MOT_getAcc1();
+    st_Info.f_mot_trgtAcc3 = MOT_getAcc3();
 
-	/* 1区画の距離 */
-	if( MOT_GO_ST_NORMAL == en_type ){		// 通常の直進
-		f_1blockDist = BLOCK;
-	}
-	else{									// 斜めの直進
-		f_1blockDist = BLOCK_SKEW;
-	}
-	//jerk
-	st_Info.f_mot_jerk		= MOT_getJerk();
+    st_Info.f_mot_now  = f_MotNowSpeed;
+    st_Info.f_mot_trgt = f_MotTrgtSpeed;
+    st_Info.f_mot_last = f_fin;
+    st_Info.f_mot_dist = f_num * f_1blockDist;
 
-	/* 加速度 */
-	st_Info.f_mot_trgtAcc1 		= MOT_getAcc1();								// 加速度1[mm/s^2]
-	st_Info.f_mot_trgtAcc3 		= MOT_getAcc3();								// 加速度3[mm/s^2]
+    // 加速距離 l1 および 減速距離 l3 を厳密算出
+    st_Info.f_mot_l1 = calc_S_Curve_Distance(st_Info.f_mot_now, st_Info.f_mot_trgt, st_Info.f_mot_trgtAcc1, st_Info.f_mot_jerk);
+    float f_l3       = calc_S_Curve_Distance(st_Info.f_mot_trgt, st_Info.f_mot_last, st_Info.f_mot_trgtAcc3, st_Info.f_mot_jerk);
 
-	/* 速度 */
-	st_Info.f_mot_now		= f_MotNowSpeed;								// 現在速度
-	st_Info.f_mot_trgt		= f_MotTrgtSpeed;								// 目標速度
-	st_Info.f_mot_last		= f_fin;									// 最終速度
-
-	/* 距離 */
-	st_Info.f_mot_dist		= f_num * f_1blockDist;	
-
-	f_accTime	= st_Info.f_mot_trgtAcc1/st_Info.f_mot_jerk;
-	st_Info.f_mot_accjerk_v	= 1.0/2.0*st_Info.f_mot_jerk*f_accTime*f_accTime;//加速度到達時の速度
-	st_Info.f_mot_decjerk_v = st_Info.f_mot_accjerk_v;
-
-	printf("1 %f,%f\r\n",st_Info.f_mot_accjerk_v,st_Info.f_mot_decjerk_v);
-	printf("1 %f,%f\r\n",f_MotTrgtSpeed,f_MotNowSpeed);
-	if(fabsf(f_MotTrgtSpeed - f_MotNowSpeed) > 0.05){
-		st_Info.f_mot_l1_accjerk	= 1.0/6.0*st_Info.f_mot_jerk*f_accTime*f_accTime*f_accTime + f_MotNowSpeed*f_accTime;//加速度に到達するまでの距離											// 移動距離[m]
-		st_Info.f_mot_l1_decjerk	= 1.0/6.0*st_Info.f_mot_jerk*(-1.0)*f_accTime*f_accTime*f_accTime + (st_Info.f_mot_trgt-st_Info.f_mot_accjerk_v)*f_accTime 
-										+ 1.0/2.0*st_Info.f_mot_trgtAcc1*f_accTime*f_accTime;
-		st_Info.f_mot_l1_accconst	= ((f_MotTrgtSpeed-st_Info.f_mot_accjerk_v)*(f_MotTrgtSpeed-st_Info.f_mot_accjerk_v)
-										-(f_MotNowSpeed+st_Info.f_mot_accjerk_v)*(f_MotNowSpeed+st_Info.f_mot_accjerk_v))
-										/( st_Info.f_mot_trgtAcc1 * 2.0 );
-	}else{
-		st_Info.f_mot_l1_accjerk	= 0.0;//加速度に到達するまでの距離											// 移動距離[m]
-		st_Info.f_mot_l1_decjerk	= 0.0;
-		st_Info.f_mot_l1_accconst	= 0.0;
-		st_Info.f_mot_accjerk_v		= 0.0;
-	}
-	st_Info.f_mot_l1	= st_Info.f_mot_l1_accjerk + st_Info.f_mot_l1_decjerk + st_Info.f_mot_l1_accconst;
-//	st_Info.f_l1		= ( f_MotTrgtSpeed * f_MotTrgtSpeed - f_MotNowSpeed * f_MotNowSpeed ) / ( st_Info.f_acc1 * 2.0 );			// 第1移動距離[m]
-
-	if((f_MotTrgtSpeed - f_fin) != 0){
-		st_Info.f_mot_l3_decjerk	= 1.0/6.0*st_Info.f_mot_jerk*(-1.0)*f_accTime*f_accTime*f_accTime + st_Info.f_mot_trgt*f_accTime;
-		st_Info.f_mot_l3_accjerk	= 1.0/6.0*st_Info.f_mot_jerk*f_accTime*f_accTime*f_accTime + (f_fin+st_Info.f_mot_decjerk_v)*f_accTime 
-										+ 1.0/2.0*st_Info.f_mot_trgtAcc3*(-1.0)*f_accTime*f_accTime;//減速は加速度同様にする前提処理
-		st_Info.f_mot_l3_decconst	= ( (f_fin+st_Info.f_mot_decjerk_v) * (f_fin+st_Info.f_mot_decjerk_v)
-										- (f_MotTrgtSpeed-st_Info.f_mot_decjerk_v) * (f_MotTrgtSpeed-st_Info.f_mot_decjerk_v) ) 
-										/ ( st_Info.f_mot_trgtAcc3 * (-1.0 ) * 2.0 );
-	}else{
-		st_Info.f_mot_l3_decjerk	= 0.0;
-		st_Info.f_mot_l3_accjerk	= 0.0;
-		st_Info.f_mot_l3_decconst	= 0.0;
-		st_Info.f_mot_decjerk_v		= 0.0;
-	}
-	f_l3				=  st_Info.f_mot_l3_decjerk + st_Info.f_mot_l3_accjerk + st_Info.f_mot_l3_decconst;	
-//	f_l3			= ( f_fin * f_fin - f_MotTrgtSpeed * f_MotTrgtSpeed ) / ( ( st_Info.f_acc3 * -1.0 ) * 2.0 );			// 第3移動距離[m]
-	st_Info.f_mot_l1_2		= st_Info.f_mot_dist - f_l3;											// 第1+2移動距離[m]
-
-	printf("1 %f,%f\r\n",st_Info.f_mot_accjerk_v,st_Info.f_mot_decjerk_v);
-//	printf("1 %f,%f\r",st_Info.f_trgt,st_Info.f_l1);
+    st_Info.f_mot_l1_2 = st_Info.f_mot_dist - f_l3; // (第1加速 + 第2等速) 区間終了距離
 }
 
+/* ====================================================================
+ * 2. 台形加速 (CUSTOM: 距離不足のため最高速度を引き下げる)
+ * ==================================================================== */
 void MOT_setData_MOT_ACC_CONST_DEC_CUSTOM( float f_num, float f_fin, enMOT_GO_ST_TYPE en_type )
 {
-	float			f_l3;						// 第3移動距離[m]
-	float			f_1blockDist;				// 1区画の距離[m]
+    float f_1blockDist = (MOT_GO_ST_NORMAL == en_type) ? BLOCK : BLOCK_SKEW;
 
-	float			f_accTime;
+    st_Info.f_mot_jerk     = MOT_getJerk();
+    st_Info.f_mot_trgtAcc1 = MOT_getAcc1();
+    st_Info.f_mot_trgtAcc3 = MOT_getAcc3();
 
-	/* 1区画の距離 */
-	if( MOT_GO_ST_NORMAL == en_type ){		// 通常の直進
-		f_1blockDist = BLOCK;
-	}
-	else{									// 斜めの直進
-		f_1blockDist = BLOCK_SKEW;
-	}
-	//jerk
-	st_Info.f_mot_jerk		= MOT_getJerk();
+    st_Info.f_mot_now  = f_MotNowSpeed;
+    st_Info.f_mot_last = f_fin;
+    st_Info.f_mot_dist = f_num * f_1blockDist;
 
-	/* 加速度 */
-	st_Info.f_mot_trgtAcc1 		= MOT_getAcc1();								// 加速度1[mm/s^2]
-	st_Info.f_mot_trgtAcc3 		= MOT_getAcc3();								// 加速度3[mm/s^2]
+    // 2分探索により、走行可能距離に収まる最高到達速度を算出
+    st_Info.f_mot_trgt = calc_Target_Speed_BinarySearch(
+        st_Info.f_mot_now, f_MotTrgtSpeed, st_Info.f_mot_last,
+        st_Info.f_mot_trgtAcc1, st_Info.f_mot_trgtAcc3, st_Info.f_mot_jerk,
+        st_Info.f_mot_dist
+    );
 
-
-	/* 距離 */
-	st_Info.f_mot_dist		= f_num * f_1blockDist;												// 移動距離[m]
-
-	/* 速度 */
-	st_Info.f_mot_now		= f_MotNowSpeed;												// 現在速度
-	st_Info.f_mot_last		= f_fin;													// 最終速度
-/*	st_Info.f_mot_trgt		= sqrt( 1.0 / ( ( st_Info.f_mot_acc3 * -1.0 ) - st_Info.f_mot_acc1 ) *
-								( 2.0 * st_Info.f_mot_acc1 * ( st_Info.f_mot_acc3 * -1.0 ) * ( st_Info.f_mot_dist - MOT_MOVE_ST_MIN ) +
-								( st_Info.f_mot_acc3 * -1.0 ) * f_MotNowSpeed * f_MotNowSpeed - st_Info.f_mot_acc1 * f_fin * f_fin ) );
-*/
-/*
-	st_Info.f_mot_trgt		= sqrt(1.0/(st_Info.f_mot_trgtAcc1/st_Info.f_mot_trgtAcc3)
-									*st_Info.f_mot_jerk*(2.0*( st_Info.f_mot_dist - MOT_MOVE_ST_MIN )
-									+(f_MotNowSpeed * f_MotNowSpeed/st_Info.f_mot_trgtAcc1)+(f_fin*f_fin/st_Info.f_mot_trgtAcc3)));
-*/
-/*
-	st_Info.f_mot_l1		= ( st_Info.f_mot_trgt * st_Info.f_mot_trgt - f_MotNowSpeed * f_MotNowSpeed ) / ( st_Info.f_mot_acc1 * 2.0 );			// 第1移動距離[m]
-	f_l3					= ( f_fin * f_fin - st_Info.f_mot_trgt * st_Info.f_mot_trgt ) / ( ( st_Info.f_mot_acc3  * -1.0 ) * 2.0 );			// 第3移動距離[m]
-	st_Info.f_mot_l1_2		= st_Info.f_mot_dist - f_l3;											// 第1+2移動距離[m]
-*/
-
-	f_accTime	= st_Info.f_mot_trgtAcc1/st_Info.f_mot_jerk;
-
-	st_Info.f_mot_accjerk_v		= 1.0/2.0*st_Info.f_mot_jerk*f_accTime*f_accTime;//加速度到達時の速度
-	st_Info.f_mot_decjerk_v		= st_Info.f_mot_accjerk_v;
-//すべての計算を真面目にやると全然やってられんので最低移動距離を伸ばして余裕作って代用しておくジャーク分を移動距離からサボってる
-	st_Info.f_mot_trgt		= sqrt( 1.0 / ( ( st_Info.f_mot_trgtAcc3 * -1.0 ) - st_Info.f_mot_trgtAcc1 ) *
-								( 2.0 * st_Info.f_mot_trgtAcc1 * ( st_Info.f_mot_trgtAcc3 * -1.0 ) * 
-								( st_Info.f_mot_dist - MOT_MOVE_ST_MIN*3.0) +
-								( st_Info.f_mot_trgtAcc3 * -1.0 ) * (f_MotNowSpeed+st_Info.f_mot_accjerk_v) * (f_MotNowSpeed+st_Info.f_mot_accjerk_v)
-								 - st_Info.f_mot_trgtAcc1 * (f_fin-st_Info.f_mot_decjerk_v) * (f_fin-st_Info.f_mot_decjerk_v) ) )+st_Info.f_mot_decjerk_v;
-
-	if(fabsf(f_MotTrgtSpeed - f_MotNowSpeed) > 0.05){
-		st_Info.f_mot_l1_accjerk	= 1.0/6.0*st_Info.f_mot_jerk*f_accTime*f_accTime*f_accTime + f_MotNowSpeed*f_accTime;//加速度に到達するまでの距離											// 移動距離[m]
-		st_Info.f_mot_l1_decjerk	= 1.0/6.0*st_Info.f_mot_jerk*(-1.0)*f_accTime*f_accTime*f_accTime + (st_Info.f_mot_trgt-st_Info.f_mot_accjerk_v)*f_accTime + 1.0/2.0*st_Info.f_mot_trgtAcc1*f_accTime*f_accTime;
-		st_Info.f_mot_l1_accconst	= ((st_Info.f_mot_trgt-st_Info.f_mot_accjerk_v)*(st_Info.f_mot_trgt-st_Info.f_mot_accjerk_v)
-										-(f_MotNowSpeed+st_Info.f_mot_accjerk_v)*(f_MotNowSpeed+st_Info.f_mot_accjerk_v))
-										/( st_Info.f_mot_trgtAcc1 * 2.0 );
-	}else{
-		st_Info.f_mot_l1_accjerk	= 0.0;//加速度に到達するまでの距離											// 移動距離[m]
-		st_Info.f_mot_l1_decjerk	= 0.0;
-		st_Info.f_mot_l1_accconst	= 0.0;
-		st_Info.f_mot_accjerk_v		= 0.0;
-	}
-	st_Info.f_mot_l1	= st_Info.f_mot_l1_accjerk + st_Info.f_mot_l1_decjerk + st_Info.f_mot_l1_accconst;
-
-	if((st_Info.f_mot_trgt - f_fin) != 0){
-		st_Info.f_mot_l3_decjerk	= 1.0/6.0*st_Info.f_mot_jerk*(-1.0)*f_accTime*f_accTime*f_accTime + st_Info.f_mot_trgt*f_accTime;
-		st_Info.f_mot_l3_accjerk	= 1.0/6.0*st_Info.f_mot_jerk*f_accTime*f_accTime*f_accTime + (f_fin+st_Info.f_mot_decjerk_v)*f_accTime + 1.0/2.0*st_Info.f_mot_trgtAcc3*(-1.0)*f_accTime*f_accTime;//減速は加速度同様にする前提処理
-		st_Info.f_mot_l3_decconst	= ( (f_fin+st_Info.f_mot_decjerk_v) * (f_fin+st_Info.f_mot_decjerk_v)
-										- (st_Info.f_mot_trgt-st_Info.f_mot_decjerk_v) * (st_Info.f_mot_trgt-st_Info.f_mot_decjerk_v) ) 
-										/ ( st_Info.f_mot_trgtAcc3 * (-1.0 ) * 2.0 );
-	}else{
-		st_Info.f_mot_l3_decjerk	= 0.0;
-		st_Info.f_mot_l3_accjerk	= 0.0;
-		st_Info.f_mot_l3_decconst	= 0.0;
-		st_Info.f_mot_decjerk_v		= 0.0;
-	}
-	f_l3				=  st_Info.f_mot_l3_decjerk + st_Info.f_mot_l3_accjerk + st_Info.f_mot_l3_decconst;
-	st_Info.f_mot_l1_2		= st_Info.f_mot_dist - f_l3;											// 第1+2移動距離[m]
-
-//	printf("2 %f,%f,%f,%f\r",st_Info.f_trgt,st_Info.f_l1,f_fin,f_MotNowSpeed);
+    // 再計算した最高速度をもとに区間距離を算出
+    st_Info.f_mot_l1   = calc_S_Curve_Distance(st_Info.f_mot_now, st_Info.f_mot_trgt, st_Info.f_mot_trgtAcc1, st_Info.f_mot_jerk);
+    float f_l3         = calc_S_Curve_Distance(st_Info.f_mot_trgt, st_Info.f_mot_last, st_Info.f_mot_trgtAcc3, st_Info.f_mot_jerk);
+    st_Info.f_mot_l1_2 = st_Info.f_mot_dist - f_l3;
 }
 
+/* ====================================================================
+ * 3. 加速＋等速
+ * ==================================================================== */
 void MOT_setData_MOT_ACC_CONST( float f_num, float f_fin, enMOT_GO_ST_TYPE en_type )
 {
-	float			f_1blockDist;				// 1区画の距離[m]
-	float           f_accTime;
+    float f_1blockDist = (MOT_GO_ST_NORMAL == en_type) ? BLOCK : BLOCK_SKEW;
 
-	/* 1区画の距離 */
-	if( MOT_GO_ST_NORMAL == en_type ){		// 通常の直進
-		f_1blockDist = BLOCK;
-	}
-	else{									// 斜めの直進
-		f_1blockDist = BLOCK_SKEW;
-	}
-	//jerk
-	st_Info.f_mot_jerk		= MOT_getJerk();
+    st_Info.f_mot_jerk     = MOT_getJerk();
+    st_Info.f_mot_trgtAcc1 = MOT_getAcc1();
+    st_Info.f_mot_trgtAcc3 = 0.0f;
 
-	/* 加速度 */
-	st_Info.f_mot_trgtAcc1 		= MOT_getAcc1();													// 加速度1[mm/s^2]
-	st_Info.f_mot_trgtAcc3 		= 0;																// 加速度3[mm/s^2](未使用)
+    st_Info.f_mot_now  = f_MotNowSpeed;
+    st_Info.f_mot_trgt = f_fin; // 加速完了時の目標速度
+    st_Info.f_mot_last = 0.0f;
+    st_Info.f_mot_dist = f_num * f_1blockDist;
 
-	/* 速度 */
-	st_Info.f_mot_now		= f_MotNowSpeed;													// 現在速度
-	st_Info.f_mot_trgt		= f_fin;															// 目標速度
-	st_Info.f_mot_last		= 0;																// 最終速度(未使用)
-
-	/* 距離 */
-	st_Info.f_mot_dist		= f_num * f_1blockDist;												// 移動距離[m]
-//	st_Info.f_mot_l1		= ( f_fin * f_fin - f_MotNowSpeed * f_MotNowSpeed ) / ( st_Info.f_mot_acc1 * 2.0 );			// 第1移動距離[m]
-
-	f_accTime   = st_Info.f_mot_trgtAcc1/st_Info.f_mot_jerk;
-	st_Info.f_mot_accjerk_v  	= 1.0/2.0*st_Info.f_mot_jerk*f_accTime*f_accTime;//加速度到達時の速度
-    if(fabsf(f_MotTrgtSpeed - f_MotNowSpeed) > 0.05){
-		st_Info.f_mot_l1_accjerk    = 1.0/6.0*st_Info.f_mot_jerk*f_accTime*f_accTime*f_accTime + f_MotNowSpeed*f_accTime;//加速度に到達するまでの距離                                          // 移動距離[m]
-		st_Info.f_mot_l1_decjerk    = 1.0/6.0*st_Info.f_mot_jerk*(-1.0)*f_accTime*f_accTime*f_accTime + (st_Info.f_mot_trgt-st_Info.f_mot_accjerk_v)*f_accTime + 1.0/2.0*st_Info.f_mot_trgtAcc1*f_accTime*f_accTime;
-		st_Info.f_mot_l1_accconst   = ((f_MotTrgtSpeed-st_Info.f_mot_accjerk_v)*(f_MotTrgtSpeed-st_Info.f_mot_accjerk_v)
-										-(f_MotNowSpeed+st_Info.f_mot_accjerk_v)*(f_MotNowSpeed+st_Info.f_mot_accjerk_v))
-										/( st_Info.f_mot_trgtAcc1 * 2.0 );
-	}else{
-		st_Info.f_mot_l1_accjerk    = 0.0;//加速度に到達するまでの距離                                          // 移動距離[m]
-		st_Info.f_mot_l1_decjerk    = 0.0;
-		st_Info.f_mot_l1_accconst   = 0.0;
-		st_Info.f_mot_accjerk_v  	= 0.0;
-	}
-    st_Info.f_mot_l1    = st_Info.f_mot_l1_accjerk + st_Info.f_mot_l1_decjerk + st_Info.f_mot_l1_accconst;
-//  st_Info.f_l1        = ( f_MotTrgtSpeed * f_MotTrgtSpeed - f_MotNowSpeed * f_MotNowSpeed ) / ( st_Info.f_acc1 * 2.0 );           // 第1移動距離[m]
-   
-    st_Info.f_mot_l1_2  = st_Info.f_mot_dist;                                            // 第1+2移動距離[m]
+    st_Info.f_mot_l1   = calc_S_Curve_Distance(st_Info.f_mot_now, st_Info.f_mot_trgt, st_Info.f_mot_trgtAcc1, st_Info.f_mot_jerk);
+    st_Info.f_mot_l1_2 = st_Info.f_mot_dist;
 }
 
+/* ====================================================================
+ * 4. 加速＋等速 (CUSTOM: 加速度調整)
+ * ==================================================================== */
 void MOT_setData_MOT_ACC_CONST_CUSTOM( float f_num, float f_fin, enMOT_GO_ST_TYPE en_type )
 {
-	float			f_1blockDist;				// 1区画の距離[m]
-	float           f_accTime;
+    // 距離不足で加速が完了しない場合は、目標速度を現在速度〜f_finの範囲で探索して調整
+    float f_1blockDist = (MOT_GO_ST_NORMAL == en_type) ? BLOCK : BLOCK_SKEW;
 
-	/* 1区画の距離 */
-	if( MOT_GO_ST_NORMAL == en_type ){		// 通常の直進
-		f_1blockDist = BLOCK;
-	}
-	else{									// 斜めの直進
-		f_1blockDist = BLOCK_SKEW;
-	}
-	//jerk
-	st_Info.f_mot_jerk		= MOT_getJerk();
+    st_Info.f_mot_jerk     = MOT_getJerk();
+    st_Info.f_mot_trgtAcc1 = MOT_getAcc1();
+    st_Info.f_mot_trgtAcc3 = 0.0f;
 
-	/* 速度 */
-	st_Info.f_mot_now		= f_MotNowSpeed;													// 現在速度
-	st_Info.f_mot_trgt		= f_fin;															// 目標速度
-	st_Info.f_mot_last		= 0;																// 最終速度(未使用)
+    st_Info.f_mot_now  = f_MotNowSpeed;
+    st_Info.f_mot_last = 0.0f;
+    st_Info.f_mot_dist = f_num * f_1blockDist;
 
-	/* 距離 */
-	st_Info.f_mot_dist		= f_num * f_1blockDist;												// 移動距離[m]
+    // 距離に収まる限界速度を探索
+    st_Info.f_mot_trgt = calc_Target_Speed_BinarySearch(
+        st_Info.f_mot_now, f_fin, f_fin,
+        st_Info.f_mot_trgtAcc1, st_Info.f_mot_trgtAcc1, st_Info.f_mot_jerk,
+        st_Info.f_mot_dist
+    );
 
-	/* 加速度 */
-//	st_Info.f_mot_acc1 		= ( f_fin * f_fin - f_MotNowSpeed * f_MotNowSpeed ) / ( ( st_Info.f_mot_dist - MOT_MOVE_ST_MIN ) * 2.0 );	// 加速度1[mm/s^2]（強制的に書き換え）
-
-	st_Info.f_mot_trgtAcc1		= sqrt(6.0*st_Info.f_mot_jerk*(( st_Info.f_mot_dist - MOT_MOVE_ST_MIN ) - f_MotNowSpeed*MOT_getAcc1()/st_Info.f_mot_jerk)
-								/((MOT_getAcc1()/st_Info.f_mot_jerk)*(MOT_getAcc1()/st_Info.f_mot_jerk)));
-
-	st_Info.f_mot_trgtAcc3 		= 0;																// 加速度3[m/s^2](未使用)
-
-	/* 距離 */
-//	st_Info.f_mot_l1		= ( f_fin * f_fin - f_MotNowSpeed * f_MotNowSpeed ) / ( st_Info.f_mot_acc1 * 2.0 );			// 第1移動距離[m]
-	f_accTime					= st_Info.f_mot_trgtAcc1/st_Info.f_mot_jerk;
-
-	st_Info.f_mot_accjerk_v		= 1.0/2.0*st_Info.f_mot_jerk*f_accTime*f_accTime;//加速度到達時の速度
-	if(fabsf(f_MotTrgtSpeed - f_MotNowSpeed) > 0.05){
-		st_Info.f_mot_l1_accjerk	= 1.0/6.0*st_Info.f_mot_jerk*f_accTime*f_accTime*f_accTime + f_MotNowSpeed*f_accTime;//加速度に到達するまでの距離		// 移動距離[m]
-		st_Info.f_mot_l1_decjerk	= 1.0/6.0*st_Info.f_mot_jerk*(-1.0)*f_accTime*f_accTime*f_accTime + (st_Info.f_mot_trgt-st_Info.f_mot_accjerk_v)*f_accTime + 1.0/2.0*st_Info.f_mot_trgtAcc1*f_accTime*f_accTime;
-		st_Info.f_mot_l1_accconst	= ((f_MotTrgtSpeed-st_Info.f_mot_accjerk_v)*(f_MotTrgtSpeed-st_Info.f_mot_accjerk_v)
-										-(f_MotNowSpeed+st_Info.f_mot_accjerk_v)*(f_MotNowSpeed+st_Info.f_mot_accjerk_v))
-										/( st_Info.f_mot_trgtAcc1 * 2.0 );
-	}else{
-		st_Info.f_mot_l1_accjerk    = 0.0;//加速度に到達するまでの距離                                          // 移動距離[m]
-		st_Info.f_mot_l1_decjerk    = 0.0;
-		st_Info.f_mot_l1_accconst   = 0.0;
-		st_Info.f_mot_accjerk_v		= 0.0;
-	}
-	st_Info.f_mot_l1			= st_Info.f_mot_l1_accjerk + st_Info.f_mot_l1_decjerk + st_Info.f_mot_l1_accconst;
-
-	st_Info.f_mot_l1_2			= st_Info.f_mot_dist;													// 第1+2移動距離[m]
+    st_Info.f_mot_l1   = calc_S_Curve_Distance(st_Info.f_mot_now, st_Info.f_mot_trgt, st_Info.f_mot_trgtAcc1, st_Info.f_mot_jerk);
+    st_Info.f_mot_l1_2 = st_Info.f_mot_dist;
 }
 
+/* ====================================================================
+ * 5. 等速＋減速
+ * ==================================================================== */
 void MOT_setData_MOT_CONST_DEC( float f_num, float f_fin, enMOT_GO_ST_TYPE en_type )
 {
-	float           f_l3;                       // 第3移動距離[m]
-	float			f_1blockDist;				// 1区画の距離[mm]
-	float           f_accTime;
+    float f_1blockDist = (MOT_GO_ST_NORMAL == en_type) ? BLOCK : BLOCK_SKEW;
 
-	/* 1区画の距離 */
-	if( MOT_GO_ST_NORMAL == en_type ){		// 通常の直進
-		f_1blockDist = BLOCK;
-	}
-	else{									// 斜めの直進
-		f_1blockDist = BLOCK_SKEW;
-	}
-	//jerk
-	st_Info.f_mot_jerk		= MOT_getJerk();
+    st_Info.f_mot_jerk     = MOT_getJerk();
+    st_Info.f_mot_trgtAcc1 = 0.0f;
+    st_Info.f_mot_trgtAcc3 = MOT_getAcc3();
 
-	/* 加速度 */
-	st_Info.f_mot_trgtAcc1 		= 0;																// 加速度1[mm/s^2](未使用)
-	st_Info.f_mot_trgtAcc3 		= MOT_getAcc3();													// 加速度3[mm/s^2]
+    st_Info.f_mot_now  = f_MotNowSpeed;
+    st_Info.f_mot_trgt = f_MotNowSpeed;
+    st_Info.f_mot_last = f_fin;
+    st_Info.f_mot_dist = f_num * f_1blockDist;
 
-	/* 速度 */
-	st_Info.f_mot_now		= f_MotNowSpeed;													// 現在速度
-	st_Info.f_mot_trgt		= f_MotNowSpeed;													// 目標速度
-	st_Info.f_mot_last		= f_fin;															// 最終速度(未使用)
-
-	/* 距離 */
-	st_Info.f_mot_dist		= f_num * f_1blockDist;												// 移動距離[m]
-	st_Info.f_mot_l1		= 0;																// 第1移動距離[m]
-//	st_Info.f_mot_l1_2		= st_Info.f_mot_dist - ( f_fin * f_fin - f_MotNowSpeed * f_MotNowSpeed ) / ( ( st_Info.f_mot_acc3 * -1.0 ) * 2.0 );			// 第1-2移動距離[m]
-
-	f_accTime   = st_Info.f_mot_trgtAcc3/st_Info.f_mot_jerk;
-    st_Info.f_mot_decjerk_v  	= 1.0/2.0*st_Info.f_mot_jerk*f_accTime*f_accTime;//加速度到達時の速度
-	if((f_MotTrgtSpeed - f_fin) != 0){
-		st_Info.f_mot_l3_decjerk    = 1.0/6.0*st_Info.f_mot_jerk*(-1.0)*f_accTime*f_accTime*f_accTime + f_MotNowSpeed*f_accTime;
-		st_Info.f_mot_l3_accjerk    = 1.0/6.0*st_Info.f_mot_jerk*f_accTime*f_accTime*f_accTime + (f_fin-st_Info.f_mot_decjerk_v)*f_accTime + 1.0/2.0*st_Info.f_mot_trgtAcc3*(-1.0)*f_accTime*f_accTime;//減速は加速度同様にする前提処理
-		st_Info.f_mot_l3_decconst   = ( (f_fin+st_Info.f_mot_decjerk_v) * (f_fin+st_Info.f_mot_decjerk_v) 
-										- (f_MotTrgtSpeed-st_Info.f_mot_decjerk_v) * (f_MotTrgtSpeed-st_Info.f_mot_decjerk_v) ) 
-										/ ( st_Info.f_mot_trgtAcc3 * (-1.0 ) * 2.0 );
-	}else{
-		st_Info.f_mot_l3_decjerk    = 0.0;
-		st_Info.f_mot_l3_accjerk    = 0.0;//減速は加速度同様にする前提処理
-		st_Info.f_mot_l3_decconst   = 0.0;
-		st_Info.f_mot_decjerk_v  	= 0.0;
-	}
-    f_l3                	= st_Info.f_mot_l3_decjerk + st_Info.f_mot_l3_accjerk + st_Info.f_mot_l3_decconst;    
-    st_Info.f_mot_l1_2      = st_Info.f_mot_dist - f_l3;                                            // 第1+2移動距離[m]
+    st_Info.f_mot_l1   = 0.0f;
+    float f_l3         = calc_S_Curve_Distance(st_Info.f_mot_now, st_Info.f_mot_last, st_Info.f_mot_trgtAcc3, st_Info.f_mot_jerk);
+    st_Info.f_mot_l1_2 = st_Info.f_mot_dist - f_l3;
 }
 
+/* ====================================================================
+ * 6. 等速＋減速 (CUSTOM)
+ * ==================================================================== */
 void MOT_setData_MOT_CONST_DEC_CUSTOM( float f_num, float f_fin, enMOT_GO_ST_TYPE en_type )
 {
-	float			f_1blockDist;				// 1区画の距離[m]
-	float			f_accTime;
+    float f_1blockDist = (MOT_GO_ST_NORMAL == en_type) ? BLOCK : BLOCK_SKEW;
 
-	/* 1区画の距離 */
-	if( MOT_GO_ST_NORMAL == en_type ){		// 通常の直進
-		f_1blockDist = BLOCK;
-	}
-	else{									// 斜めの直進
-		f_1blockDist = BLOCK_SKEW;
-	}
-	//jerk
-	st_Info.f_mot_jerk		= MOT_getJerk();
+    st_Info.f_mot_jerk     = MOT_getJerk();
+    st_Info.f_mot_trgtAcc1 = 0.0f;
+    st_Info.f_mot_trgtAcc3 = MOT_getAcc3();
 
-	/* 速度 */
-	st_Info.f_mot_now		= f_MotNowSpeed;									// 現在速度
-	st_Info.f_mot_trgt		= f_MotNowSpeed;									// 目標速度
-	st_Info.f_mot_last		= f_fin;															// 最終速度
+    st_Info.f_mot_now  = f_MotNowSpeed;
+    st_Info.f_mot_trgt = f_MotNowSpeed;
+    st_Info.f_mot_last = f_fin;
+    st_Info.f_mot_dist = f_num * f_1blockDist;
 
-	/* 距離 */
-	st_Info.f_mot_dist		= f_num * f_1blockDist;									// 移動距離[mm]
-
-	/* 加速度 */
-	st_Info.f_mot_trgtAcc1 		= 0;																// 加速度1[mm/s^2](未使用)
-//	st_Info.f_mot_acc3 		= ( f_fin * f_fin - f_MotNowSpeed * f_MotNowSpeed ) / ( ( st_Info.f_mot_dist - MOT_MOVE_ST_MIN ) * 2.0 ) * -1.0;	// 加速度3[mm/s^2]（強制的に書き換え）
-	st_Info.f_mot_trgtAcc3		= sqrt(6.0*st_Info.f_mot_jerk*(( st_Info.f_mot_dist - MOT_MOVE_ST_MIN ) - f_MotNowSpeed*MOT_getAcc3()/st_Info.f_mot_jerk)
-								/((MOT_getAcc3()/st_Info.f_mot_jerk)*(MOT_getAcc3()/st_Info.f_mot_jerk)));
-
-	/* 距離 */
-	st_Info.f_mot_l1		= 0;																// 第1移動距離[m]
-
-	f_accTime					= st_Info.f_mot_trgtAcc3/st_Info.f_mot_jerk;
-
-	st_Info.f_mot_decjerk_v		= 1.0/2.0*st_Info.f_mot_jerk*f_accTime*f_accTime;//加速度到達時の速度
-	if((f_MotNowSpeed- f_fin)!=0){
-		st_Info.f_mot_l3_decjerk    = 1.0/6.0*st_Info.f_mot_jerk*(-1.0)*f_accTime*f_accTime*f_accTime + f_MotNowSpeed*f_accTime;
-		st_Info.f_mot_l3_accjerk    = 1.0/6.0*st_Info.f_mot_jerk*f_accTime*f_accTime*f_accTime + (f_fin+st_Info.f_mot_decjerk_v)*f_accTime + 1.0/2.0*st_Info.f_mot_trgtAcc3*(-1.0)*f_accTime*f_accTime;//減速は加速度同様にする前提処理
-		st_Info.f_mot_l3_decconst	= ((f_fin-st_Info.f_mot_decjerk_v)*(f_fin-st_Info.f_mot_decjerk_v)
-										-(f_MotNowSpeed+st_Info.f_mot_decjerk_v)*(f_MotNowSpeed+st_Info.f_mot_decjerk_v))
-										/( st_Info.f_mot_trgtAcc3 * (-1.0) * 2.0 );
-	}else{
-		st_Info.f_mot_l3_decjerk    = 0.0;
-		st_Info.f_mot_l3_accjerk    = 0.0;//減速は加速度同様にする前提処理
-		st_Info.f_mot_l3_decconst	= 0.0;
-	}
-//	st_Info.f_mot_l1			= st_Info.f_mot_l3_accjerk*2.0 + st_Info.f_mot_l3_accconst;
-
-
-	st_Info.f_mot_l1_2		= st_Info.f_mot_dist - (st_Info.f_mot_l3_decjerk + st_Info.f_mot_l3_accjerk + st_Info.f_mot_l3_decconst);			// 第1-2移動距離[m]
+    st_Info.f_mot_l1   = 0.0f;
+    float f_l3         = calc_S_Curve_Distance(st_Info.f_mot_now, st_Info.f_mot_last, st_Info.f_mot_trgtAcc3, st_Info.f_mot_jerk);
+    st_Info.f_mot_l1_2 = st_Info.f_mot_dist - f_l3;
 }
 
+/* ====================================================================
+ * 動作パターン判定関数
+ * ==================================================================== */
 enMOT_ST_TYPE MOT_getStType( float f_num, float f_fin, enMOT_GO_ST_TYPE en_type )
 {
-	float f_v1Div;
-	float f_v3Div;
-	float f_acc1;
-	float f_acc3;
-	float f_t1;
-	float f_t3;
-	float f_l1;							//加速距離
-	float f_l3;							//減速距離
-	float f_total;							// 移動距離[m]
+    float f_total = f_num * ((MOT_GO_ST_NORMAL == en_type) ? BLOCK : BLOCK_SKEW);
 
-	float f_Jerk;
-	float f_accTime;
-	float f_l_acc_accJerk;
-	float f_l_acc_accConst;
-	float f_l_acc_decJerk;
-	float f_v_accJerk;
+    float f_Jerk = MOT_getJerk();
+    float f_acc1 = MOT_getAcc1();
+    float f_acc3 = MOT_getAcc3();
 
-	/* 1区画の距離 */
-	if( MOT_GO_ST_NORMAL == en_type ){		// 通常の直進
-		f_total	= f_num * BLOCK;
-	}
-	else{									// 斜めの直進
-		f_total	= f_num * BLOCK_SKEW;
-	}
+    // 1. 加速＋等速に必要な距離
+    float f_l1 = calc_S_Curve_Distance(f_MotNowSpeed, f_fin, f_acc1, f_Jerk);
+    if (f_total <= (f_l1 + MOT_MOVE_ST_THRESHOLD)) {
+        return (f_total < (f_l1 + MOT_MOVE_ST_MIN)) ? MOT_ACC_CONST_CUSTOM : MOT_ACC_CONST;
+    }
 
-	f_Jerk		= MOT_getJerk();
-	f_acc1		= MOT_getAcc1();
-	f_acc3		= MOT_getAcc3();
+    // 2. 等速＋減速に必要な距離
+    float f_l3 = calc_S_Curve_Distance(f_MotNowSpeed, f_fin, f_acc3, f_Jerk);
+    if (f_total <= (f_l3 + MOT_MOVE_ST_THRESHOLD)) {
+        return (f_total < (f_l3 + MOT_MOVE_ST_MIN)) ? MOT_CONST_DEC_CUSTOM : MOT_CONST_DEC;
+    }
 
-	/* ================ */
-	/*   加速＋等速動作  */
-	/* ================ */
-//	f_v1Div		= f_fin - f_MotNowSpeed;
-//	f_acc1		= MOT_getAcc1();				// 加速度1[mm/s^2]
-//	f_t1		= f_v1Div / f_acc1;
+    // 3. 台形動作（指定最高速度まで加速して減速できるか）
+    float f_l1_trgt = calc_S_Curve_Distance(f_MotNowSpeed, f_MotTrgtSpeed, f_acc1, f_Jerk);
+    float f_l3_trgt = calc_S_Curve_Distance(f_MotTrgtSpeed, f_fin, f_acc3, f_Jerk);
 
-//	f_l1 = ( f_MotNowSpeed + f_fin ) * 0.5f * f_t1;
-
-	f_accTime			= f_acc1/f_Jerk;
-	f_v_accJerk			= 1.0/2.0*f_Jerk*f_accTime*f_accTime;
-	f_l_acc_accJerk		= 1.0/6.0*st_Info.f_mot_jerk*f_accTime*f_accTime*f_accTime + f_MotNowSpeed*f_accTime;
-	f_l_acc_decJerk		= 1.0/6.0*st_Info.f_mot_jerk*f_accTime*f_accTime*f_accTime + (f_fin-f_v_accJerk)*f_accTime + 1.0/2.0*f_acc1*f_accTime*f_accTime;
-	f_l_acc_accConst	= ((f_fin-f_v_accJerk)*(f_fin-f_v_accJerk)
-							-(f_MotNowSpeed+f_v_accJerk)*(f_MotNowSpeed+f_v_accJerk))
-							/( f_acc1 * 2.0 );
-	f_l1	= f_l_acc_accJerk + f_l_acc_decJerk + f_l_acc_accConst;
-
-//	printf("1, %f ,2, %f ,3, %f\n\r",f_l_acc_accJerk,f_l_acc_accConst,f_l_acc_decJerk);
-//	printf("l, %f\r\n",f_l1);
-	/*  加速＋等速動作 */
-	if( f_total <= ( f_l1 + MOT_MOVE_ST_THRESHOLD ) ){
-
-		/* 加速が最終速度に対して完了しない */
-		if( f_total < ( f_l1 + MOT_MOVE_ST_MIN ) ){
-//			printf("パターン4\n\r");
-			return MOT_ACC_CONST_CUSTOM;		// パターン4（強制的に加速度を変更する）
-		}
-		else{
-//			printf("パターン3\n\r");
-			return MOT_ACC_CONST;				// パターン3（加速＋等速）
-		}
-	}
-
-	/* ================ */
-	/*  等速＋減速動作   */
-	/* ================ */
-//	f_v3Div		= f_fin - f_MotNowSpeed;
-//	f_acc3		= MOT_getAcc3();				// 加速度3[mm/s^2]
-//	f_t3		= f_v3Div / ( f_acc3 * -1.0 );
-
-//	f_l3 = ( f_MotNowSpeed + f_fin ) * 0.5f * f_t3;
-
-	f_accTime			= f_acc3/f_Jerk;
-	f_v_accJerk			= 1.0/2.0*f_Jerk*f_accTime*f_accTime;
-	f_l_acc_decJerk		= 1.0/6.0*st_Info.f_mot_jerk*(-1.0)*f_accTime*f_accTime*f_accTime + f_MotNowSpeed*f_accTime;
-	f_l_acc_accJerk		= 1.0/6.0*st_Info.f_mot_jerk*(-1.0)*f_accTime*f_accTime*f_accTime + (f_fin+f_v_accJerk)*f_accTime+ 1.0/2.0*f_acc3*(-1.0)*f_accTime*f_accTime;
-	f_l_acc_accConst	= ((f_fin-f_v_accJerk)*(f_fin-f_v_accJerk)
-							-(f_MotNowSpeed+f_v_accJerk)*(f_MotNowSpeed+f_v_accJerk))
-							/( f_acc3 * 2.0 *(-1.0));
-	
-	f_l3	= f_l_acc_decJerk + f_l_acc_accJerk + f_l_acc_accConst;
-
-//	printf("1, %f ,2, %f ,3, %f\n\r",f_l_acc_accJerk,f_l_acc_accConst,f_l_acc_decJerk);
-//	printf("l, %f\r\n",f_l3);
-	/* 等速＋減速動作 */
-	if( f_total <= ( f_l3 + MOT_MOVE_ST_THRESHOLD ) ){
-
-		/* 減速が最終速度に対して完了しない */
-		if( f_total < ( f_l3 + MOT_MOVE_ST_MIN ) ){
-//			printf("パターン6\n\r");
-			return MOT_CONST_DEC_CUSTOM;		// パターン6（強制的に加速度を変更する）
-		}
-		else{
-//			printf("パターン5\n\r");
-			return MOT_CONST_DEC;				// パターン5（等速＋減速）
-		}
-	}
-
-	/* ========== */
-	/*  台形動作  */
-	/* ========== */
-/*	f_v1Div		= f_MotTrgtSpeed - f_MotNowSpeed;					// 台形時の速度差
-	f_t1		= f_v1Div / f_acc1;
-	f_l1		= ( f_MotNowSpeed + f_MotTrgtSpeed ) * 0.5f * f_t1;
-
-	f_v3Div		= f_fin - f_MotTrgtSpeed;							// 台形時の速度差
-	f_acc3		= MOT_getAcc3();									// 加速度3[mm/s^2]
-	f_t3		= -1.0f * f_v3Div / f_acc3;							// 減速時の所要時間
-	f_l3		= ( f_MotTrgtSpeed + f_fin ) * 0.5f * f_t3;
-*/
-
-	f_accTime			= f_acc1/f_Jerk;
-	f_v_accJerk			= 1.0/2.0*f_Jerk*f_accTime*f_accTime;
-	f_l_acc_accJerk		= 1.0/6.0*st_Info.f_mot_jerk*f_accTime*f_accTime*f_accTime + f_MotNowSpeed*f_accTime;
-	f_l_acc_decJerk		= 1.0/6.0*st_Info.f_mot_jerk*f_accTime*f_accTime*f_accTime + (f_MotTrgtSpeed-f_v_accJerk)*f_accTime + 1.0/2.0*f_acc1*f_accTime*f_accTime;
-	f_l_acc_accConst	= ((f_MotTrgtSpeed-f_v_accJerk)*(f_MotTrgtSpeed-f_v_accJerk)
-							-(f_MotNowSpeed+f_v_accJerk)*(f_MotNowSpeed+f_v_accJerk))
-							/( f_acc1 * 2.0 );
-
-	f_l1	= f_l_acc_accJerk + f_l_acc_decJerk + f_l_acc_accConst;
-
-//	printf("1, %f ,2, %f ,3, %f\n\r",f_l_acc_accJerk,f_l_acc_accConst,f_l_acc_decJerk);
-//	printf("l, %f\r\n",f_l1);
-
-	f_accTime			= f_acc3/f_Jerk;
-	f_v_accJerk			= 1.0/2.0*f_Jerk*f_accTime*f_accTime;
-	f_l_acc_decJerk		= 1.0/6.0*st_Info.f_mot_jerk*(-1.0)*f_accTime*f_accTime*f_accTime + f_MotTrgtSpeed*f_accTime;
-	f_l_acc_accJerk		= 1.0/6.0*st_Info.f_mot_jerk*(-1.0)*f_accTime*f_accTime*f_accTime + (f_fin+f_v_accJerk)*f_accTime + 1.0/2.0*f_acc3*(-1.0)*f_accTime*f_accTime;
-	f_l_acc_accConst	= ((f_fin-f_v_accJerk)*(f_fin-f_v_accJerk)
-							-(f_MotTrgtSpeed+f_v_accJerk)*(f_MotTrgtSpeed+f_v_accJerk))
-							/( f_acc3 * 2.0 * (-1.0));
-	
-	f_l3	= f_l_acc_decJerk + f_l_acc_accJerk + f_l_acc_accConst;
-
-//	printf("1, %f ,2, %f ,3, %f\n\r",f_l_acc_accJerk,f_l_acc_accConst,f_l_acc_decJerk);
-//	printf("l, %f\r\n",f_l3);
-
-	/* 通常の台形動作 */
-	if( ( f_total - f_l1 - f_l3 - MOT_MOVE_ST_MIN) >= 0 ){
-//		printf("パターン1\n\r");
-		return MOT_ACC_CONST_DEC;				// パターン1（通常）
-	}
-	/* 等速値を変更する */
-	else{
-//		printf("パターン2\n\r");
-		return MOT_ACC_CONST_DEC_CUSTOM;		// パターン2（目標速度を変更）
-	}
+    if ((f_total - f_l1_trgt - f_l3_trgt - MOT_MOVE_ST_MIN) >= 0.0f) {
+        return MOT_ACC_CONST_DEC;        // 通常の台形加速
+    } else {
+        return MOT_ACC_CONST_DEC_CUSTOM; // 目標速度を下げる
+    }
 }
 
 void MOT_go_FinSpeed( float f_num, float f_fin, enMOT_GO_ST_TYPE en_goStType )
