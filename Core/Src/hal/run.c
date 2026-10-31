@@ -119,342 +119,335 @@ float MOT_getJerk( void )
 
 void MOT_goBlock_AccConstDec( float f_fin, enMOT_ST_TYPE en_type, enMOT_GO_ST_TYPE en_goType )
 {
-	stCTRL_DATA		st_data;					// CTRLdata
-	float			f_calcTime;
-	GYRO_staErrChkAngle();
+    stCTRL_DATA     st_data;                    // CTRLdata
+    float           f_calcTime;
+    GYRO_staErrChkAngle();
 
-	/* ================ */
-	/*      motion      */
-	/* ================ */
-	/* ------ */
-	/*  acc+jerk   */
-	/* ------ */
-	if( ( en_type != MOT_CONST_DEC ) && ( en_type != MOT_CONST_DEC_CUSTOM ) ){
+    /* ================ */
+    /*      motion      */
+    /* ================ */
+    /* ------ */
+    /*  acc+jerk   */
+    /* ------ */
+    if( ( en_type != MOT_CONST_DEC ) && ( en_type != MOT_CONST_DEC_CUSTOM ) ){
 
-		if( MOT_GO_ST_NORMAL == en_goType ){
-			st_data.en_ctrl_type		= CTRL_ACC;
-		}
-		else{
-			st_data.en_ctrl_type		= CTRL_SKEW_ACC;
-		}
-		f_calcTime 					= st_Info.f_mot_trgtAcc1/st_Info.f_mot_jerk;
-		st_data.f_ctrl_jerk			= st_Info.f_mot_jerk;
-		st_data.f_ctrl_trgtAcc		= st_Info.f_mot_trgtAcc1;		// 加速度指定
-		st_data.f_ctrl_nowAcc		= 0;
-		st_data.f_ctrl_now			= st_Info.f_mot_now;		// 現在速度
-		st_data.f_ctrl_trgt			= st_Info.f_mot_now+st_Info.f_mot_jerk*f_calcTime*f_calcTime/2.0f;		// 目標速度
-		st_data.f_ctrl_nowDist		= 0;				// 進んでいない
-		st_data.f_ctrl_dist			= st_Info.f_mot_jerk*f_calcTime*f_calcTime*f_calcTime/6.0f + f_MotNowSpeed*f_calcTime;		// 加速距離
-		st_data.f_ctrl_jerkAngle		= 0;
-		st_data.f_ctrl_nowAccAngle		= 0;
-		st_data.f_ctrl_trgtAccAngle		= 0;				// 角加速度
-		st_data.f_ctrl_nowAngleS		= 0;				// 現在角速度
-		st_data.f_ctrl_trgtAngleS		= 0;				// 目標角度
-		st_data.f_ctrl_nowAngle		= 0;				// 現在角度
-		st_data.f_ctrl_angle			= 0;				// 目標角度
-		st_data.f_ctrl_time 			= 0;				// 目標時間 [sec] ← 指定しない
-		CTRL_clrData();								// 設定データをクリア
-		CTRL_clrSpeedErrSum();
-		CTRL_setData( &st_data );						// データセット
-		DCM_staMotAll();							// モータON
-		while( Get_NowDist() < st_data.f_ctrl_dist ){					// 指定距離到達待ち
-			if( SYS_isOutOfCtrl() == TRUE ){
-				CTRL_stop();
-				DCM_brakeMot( DCM_R );		
-				DCM_brakeMot( DCM_L );		
-				break;
-			}				
-			bl_SetWalledge = MOT_setWallEdgeDist();
-			if(bl_SetWalledge == TRUE)break;
+        if( MOT_GO_ST_NORMAL == en_goType ){
+            st_data.en_ctrl_type        = CTRL_ACC;
+        }
+        else{
+            st_data.en_ctrl_type        = CTRL_SKEW_ACC;
+        }
+        f_calcTime                  = st_Info.f_mot_trgtAcc1 / st_Info.f_mot_jerk;
+        st_data.f_ctrl_jerk         = st_Info.f_mot_jerk;
+        st_data.f_ctrl_trgtAcc      = st_Info.f_mot_trgtAcc1;       // 加速度指定
+        st_data.f_ctrl_nowAcc       = 0;
+        st_data.f_ctrl_now          = st_Info.f_mot_now;        // 現在速度
+        st_data.f_ctrl_trgt         = st_Info.f_mot_now + st_Info.f_mot_jerk * f_calcTime * f_calcTime / 2.0f;      // 目標速度
+        st_data.f_ctrl_nowDist      = 0;                // 進んでいない
+        st_data.f_ctrl_dist         = st_Info.f_mot_jerk * f_calcTime * f_calcTime * f_calcTime / 6.0f + f_MotNowSpeed * f_calcTime;      // 加速距離
+        st_data.f_ctrl_jerkAngle    = 0;
+        st_data.f_ctrl_nowAccAngle  = 0;
+        st_data.f_ctrl_trgtAccAngle = 0;                // 角加速度
+        st_data.f_ctrl_nowAngleS    = 0;                // 現在角速度
+        st_data.f_ctrl_trgtAngleS   = 0;                // 目標角度
+        st_data.f_ctrl_nowAngle     = 0;                // 現在角度
+        st_data.f_ctrl_angle        = 0;                // 目標角度
+        st_data.f_ctrl_time         = 0;                // 目標時間 [sec] ← 指定しない
+        CTRL_clrData();                             // 設定データをクリア
+        CTRL_clrSpeedErrSum();
+        CTRL_setData( &st_data );                       // データセット
+        DCM_staMotAll();                            // モータON
+        while( Get_NowDist() < st_data.f_ctrl_dist ){                   // 指定距離到達待ち
+            if( SYS_isOutOfCtrl() == TRUE ){
+                CTRL_stop();
+                DCM_brakeMot( DCM_R );      
+                DCM_brakeMot( DCM_L );      
+                break;
+            }               
+            bl_SetWalledge = MOT_setWallEdgeDist();
+            if(bl_SetWalledge == TRUE)break;
+        }
 
-		}
-		//acc
-		st_data.f_ctrl_jerk			= 0;
-		st_data.f_ctrl_trgtAcc		= st_Info.f_mot_trgtAcc1;		// 加速度指定
-		st_data.f_ctrl_nowAcc		= st_Info.f_mot_trgtAcc1;
-		st_data.f_ctrl_now			= st_data.f_ctrl_trgt;		// 現在速度
-		st_data.f_ctrl_trgt			= st_Info.f_mot_trgt - st_Info.f_mot_jerk*f_calcTime*f_calcTime/2.0f;		// 目標速度
-		st_data.f_ctrl_nowDist		= st_data.f_ctrl_dist;				// 進んでいない
-		st_data.f_ctrl_dist			= st_Info.f_mot_l1 - (st_data.f_ctrl_trgt*f_calcTime-st_Info.f_mot_trgtAcc1*f_calcTime*f_calcTime/6.0);			// 加速距離
-		st_data.f_ctrl_jerkAngle		= 0;
-		st_data.f_ctrl_nowAccAngle		= 0;
-		st_data.f_ctrl_trgtAccAngle		= 0;				// 角加速度
-		st_data.f_ctrl_nowAngleS		= 0;				// 現在角速度
-		st_data.f_ctrl_trgtAngleS		= 0;				// 目標角度
-		st_data.f_ctrl_nowAngle		= 0;				// 現在角度
-		st_data.f_ctrl_angle			= 0;				// 目標角度
-		st_data.f_ctrl_time 			= 0;				// 目標時間 [sec] ← 指定しない
-//		CTRL_clrData();								// 設定データをクリア
-		CTRL_setData( &st_data );						// データセット
-		DCM_staMotAll();							// モータON
-		while( Get_NowDist() < st_data.f_ctrl_dist){					// 指定距離到達待ち
-			if( SYS_isOutOfCtrl() == TRUE ){
-				CTRL_stop();
-				DCM_brakeMot( DCM_R );		
-				DCM_brakeMot( DCM_L );		
-				break;
-			}				
-			bl_SetWalledge = MOT_setWallEdgeDist();
-			if(bl_SetWalledge == TRUE)break;
+        //acc
+        st_data.f_ctrl_jerk         = 0;
+        st_data.f_ctrl_trgtAcc      = st_Info.f_mot_trgtAcc1;       // 加速度指定
+        st_data.f_ctrl_nowAcc       = st_Info.f_mot_trgtAcc1;
+        st_data.f_ctrl_now          = st_Info.f_mot_now + st_Info.f_mot_jerk * f_calcTime * f_calcTime / 2.0f;      // 明示的に指定
+        st_data.f_ctrl_trgt         = st_Info.f_mot_trgt - st_Info.f_mot_jerk * f_calcTime * f_calcTime / 2.0f;       // 目標速度
+        st_data.f_ctrl_nowDist      = st_data.f_ctrl_dist;
+        st_data.f_ctrl_dist 		= st_Info.f_mot_l1 - (st_data.f_ctrl_trgt * f_calcTime + st_Info.f_mot_trgtAcc1 * f_calcTime * f_calcTime / 6.0f);         // 加速距離
+        st_data.f_ctrl_jerkAngle    = 0;
+        st_data.f_ctrl_nowAccAngle  = 0;
+        st_data.f_ctrl_trgtAccAngle = 0;
+        st_data.f_ctrl_nowAngleS    = 0;
+        st_data.f_ctrl_trgtAngleS   = 0;
+        st_data.f_ctrl_nowAngle     = 0;
+        st_data.f_ctrl_angle        = 0;
+        st_data.f_ctrl_time         = 0;
+        CTRL_setData( &st_data );
+        DCM_staMotAll();
+        while( Get_NowDist() < st_data.f_ctrl_dist ){
+            if( SYS_isOutOfCtrl() == TRUE ){
+                CTRL_stop();
+                DCM_brakeMot( DCM_R );      
+                DCM_brakeMot( DCM_L );      
+                break;
+            }               
+            bl_SetWalledge = MOT_setWallEdgeDist();
+            if(bl_SetWalledge == TRUE)break;
+        }
 
-		}
-		//acc - jerk
-		st_data.f_ctrl_jerk			= st_Info.f_mot_jerk*(-1.0);
-		st_data.f_ctrl_trgtAcc		= 0;		// 加速度指定
-		st_data.f_ctrl_nowAcc		= st_Info.f_mot_trgtAcc1;
-		st_data.f_ctrl_now			= st_data.f_ctrl_trgt;		// 現在速度
-		st_data.f_ctrl_trgt			= st_Info.f_mot_trgt;		// 目標速度
-		st_data.f_ctrl_nowDist		= st_data.f_ctrl_dist;				
-		st_data.f_ctrl_dist			= st_Info.f_mot_l1;			// 加速距離
-		st_data.f_ctrl_jerkAngle		= 0;
-		st_data.f_ctrl_nowAccAngle		= 0;
-		st_data.f_ctrl_trgtAccAngle		= 0;				// 角加速度
-		st_data.f_ctrl_nowAngleS		= 0;				// 現在角速度
-		st_data.f_ctrl_trgtAngleS		= 0;				// 目標角度
-		st_data.f_ctrl_nowAngle		= 0;				// 現在角度
-		st_data.f_ctrl_angle			= 0;				// 目標角度
-		st_data.f_ctrl_time 			= 0;				// 目標時間 [sec] ← 指定しない
-//		CTRL_clrData();								// 設定データをクリア
-		CTRL_setData( &st_data );						// データセット
-		DCM_staMotAll();							// モータON
-		while( Get_NowDist() < st_data.f_ctrl_dist ){					// 指定距離到達待ち
-			if( SYS_isOutOfCtrl() == TRUE ){
-				CTRL_stop();
-				DCM_brakeMot( DCM_R );		
-				DCM_brakeMot( DCM_L );		
-				break;
-			}				
-			bl_SetWalledge = MOT_setWallEdgeDist();
-			if(bl_SetWalledge == TRUE)break;
+        //acc - jerk
+        st_data.f_ctrl_jerk         = st_Info.f_mot_jerk * (-1.0f);
+        st_data.f_ctrl_trgtAcc      = 0;        // 加速度指定
+        st_data.f_ctrl_nowAcc       = st_Info.f_mot_trgtAcc1;
+        st_data.f_ctrl_now          = st_Info.f_mot_trgt - st_Info.f_mot_jerk * f_calcTime * f_calcTime / 2.0f;
+        st_data.f_ctrl_trgt         = st_Info.f_mot_trgt;       // 目標速度
+        st_data.f_ctrl_nowDist      = st_data.f_ctrl_dist;              
+        st_data.f_ctrl_dist         = st_Info.f_mot_l1;         // 加速完了位置
+        st_data.f_ctrl_jerkAngle    = 0;
+        st_data.f_ctrl_nowAccAngle  = 0;
+        st_data.f_ctrl_trgtAccAngle = 0;
+        st_data.f_ctrl_nowAngleS    = 0;
+        st_data.f_ctrl_trgtAngleS   = 0;
+        st_data.f_ctrl_nowAngle     = 0;
+        st_data.f_ctrl_angle        = 0;
+        st_data.f_ctrl_time         = 0;
+        CTRL_setData( &st_data );
+        DCM_staMotAll();
+        while( Get_NowDist() < st_data.f_ctrl_dist ){
+            if( SYS_isOutOfCtrl() == TRUE ){
+                CTRL_stop();
+                DCM_brakeMot( DCM_R );      
+                DCM_brakeMot( DCM_L );      
+                break;
+            }               
+            bl_SetWalledge = MOT_setWallEdgeDist();
+            if(bl_SetWalledge == TRUE)break;
+        }
+    }
 
-		}
+    /* ------ */
+    /*  const */
+    /* ------ */
+    if( MOT_GO_ST_NORMAL == en_goType ){
+        st_data.en_ctrl_type        = CTRL_CONST;
+    }
+    else{
+        st_data.en_ctrl_type        = CTRL_SKEW_CONST;
+    }
+    st_data.f_ctrl_jerk         = 0;
+    st_data.f_ctrl_trgtAcc      = 0;        // 加速度指定
+    st_data.f_ctrl_nowAcc       = 0;
+    st_data.f_ctrl_now          = st_Info.f_mot_trgt;           // 現在速度
+    st_data.f_ctrl_trgt         = st_Info.f_mot_trgt;           // 目標速度
+    st_data.f_ctrl_nowDist      = st_Info.f_mot_l1;             // 現在位置
+    st_data.f_ctrl_dist         = st_Info.f_mot_l1_2;           // 等速完了位置
+    st_data.f_ctrl_jerkAngle    = 0;
+    st_data.f_ctrl_nowAccAngle  = 0;
+    st_data.f_ctrl_trgtAccAngle = 0;
+    st_data.f_ctrl_nowAngleS    = 0;
+    st_data.f_ctrl_trgtAngleS   = 0;
+    st_data.f_ctrl_nowAngle     = 0;
+    st_data.f_ctrl_angle        = 0;
+    st_data.f_ctrl_time         = 0;
+    if( ( en_type == MOT_CONST_DEC ) || ( en_type == MOT_CONST_DEC_CUSTOM ) ){
+        CTRL_clrData();                                     // 設定データをクリア
+    }
+    CTRL_setData( &st_data );                       // データセット
+    while( Get_NowDist() < st_data.f_ctrl_dist ){               // 指定距離到達待ち
+        if( SYS_isOutOfCtrl() == TRUE ){
+            CTRL_stop();
+            DCM_brakeMot( DCM_R );      
+            DCM_brakeMot( DCM_L );      
+            break;
+        }               
+        bl_SetWalledge = MOT_setWallEdgeDist();
+        if(bl_SetWalledge == TRUE)break;
+    }
 
-	}
+    /* ------ */
+    /*  dec - jerk  */
+    /* ------ */
+    if( ( en_type != MOT_ACC_CONST ) && ( en_type != MOT_ACC_CONST_CUSTOM ) ){
 
-	/* ------ */
-	/*  const */
-	/* ------ */
-	if( MOT_GO_ST_NORMAL == en_goType ){
-		st_data.en_ctrl_type		= CTRL_CONST;
-	}
-	else{
-		st_data.en_ctrl_type		= CTRL_SKEW_CONST;
-	}
-	st_data.f_ctrl_jerk			= 0;
-	st_data.f_ctrl_trgtAcc		= 0;		// 加速度指定
-	st_data.f_ctrl_nowAcc		= 0;
-	st_data.f_ctrl_now			= st_Info.f_mot_trgt;			// 現在速度
-	st_data.f_ctrl_trgt			= st_Info.f_mot_trgt;			// 目標速度
-	st_data.f_ctrl_nowDist		= st_Info.f_mot_l1;				// 現在位置
-	st_data.f_ctrl_dist			= st_Info.f_mot_l1_2;			// 等速完了位置
-	st_data.f_ctrl_jerkAngle		= 0;
-	st_data.f_ctrl_nowAccAngle		= 0;
-	st_data.f_ctrl_trgtAccAngle		= 0;				// 角加速度
-	st_data.f_ctrl_nowAngleS		= 0;					// 現在角速度
-	st_data.f_ctrl_trgtAngleS		= 0;					// 目標角度
-	st_data.f_ctrl_nowAngle		= 0;					// 現在角度
-	st_data.f_ctrl_angle			= 0;					// 目標角度
-	st_data.f_ctrl_time 			= 0;					// 目標時間 [sec] ← 指定しない
-	if( ( en_type == MOT_CONST_DEC ) || ( en_type == MOT_CONST_DEC_CUSTOM ) ){
-		CTRL_clrData();										// 設定データをクリア
-	}
-	CTRL_setData( &st_data );						// データセット
-	while( Get_NowDist() < st_data.f_ctrl_dist ){				// 指定距離到達待ち
-		if( SYS_isOutOfCtrl() == TRUE ){
-			CTRL_stop();
-			DCM_brakeMot( DCM_R );		
-			DCM_brakeMot( DCM_L );		
-			break;
-		}				
-		bl_SetWalledge = MOT_setWallEdgeDist();
-		if(bl_SetWalledge == TRUE)break;
+        if( MOT_GO_ST_NORMAL == en_goType ){
+            st_data.en_ctrl_type        = CTRL_DEC;
+        }
+        else{
+            st_data.en_ctrl_type        = CTRL_SKEW_DEC;
+        }
+        f_calcTime                  = st_Info.f_mot_trgtAcc3 / st_Info.f_mot_jerk;
+        st_data.f_ctrl_jerk         = st_Info.f_mot_jerk * (-1.0f);
+        st_data.f_ctrl_trgtAcc      = st_Info.f_mot_trgtAcc3 * (-1.0f);        // 減速
+        st_data.f_ctrl_nowAcc       = 0;
+        st_data.f_ctrl_now          = st_Info.f_mot_trgt;           // 現在速度
+        st_data.f_ctrl_trgt         = st_Info.f_mot_trgt - st_Info.f_mot_jerk * f_calcTime * f_calcTime / 2.0f;           // 目標速度
+        st_data.f_ctrl_nowDist      = st_Info.f_mot_l1_2;           // 等速完了位置
+        // 【修正】第1減速完了位置：等速完了位置 + (最高速度*t_j - 1/6*jerk*t_j^3)
+        st_data.f_ctrl_dist         = st_Info.f_mot_l1_2 + (st_Info.f_mot_trgt * f_calcTime - st_Info.f_mot_jerk * f_calcTime * f_calcTime * f_calcTime / 6.0f);
+        st_data.f_ctrl_jerkAngle    = 0;
+        st_data.f_ctrl_nowAccAngle  = 0;
+        st_data.f_ctrl_trgtAccAngle = 0;
+        st_data.f_ctrl_nowAngleS    = 0;
+        st_data.f_ctrl_trgtAngleS   = 0;
+        st_data.f_ctrl_nowAngle     = 0;
+        st_data.f_ctrl_angle        = 0;
+        st_data.f_ctrl_time         = 0;
+        CTRL_setData( &st_data );                           // データセット
+        while( Get_NowDist() < st_data.f_ctrl_dist ){       // 指定距離到達待ち
+            if( SYS_isOutOfCtrl() == TRUE ){
+                CTRL_stop();
+                DCM_brakeMot( DCM_R );      
+                DCM_brakeMot( DCM_L );      
+                break;
+            }               
+            bl_SetWalledge = MOT_setWallEdgeDist();
+            if(bl_SetWalledge == TRUE)break;
+        }
 
-	}
+        //dec
+        st_data.f_ctrl_jerk         = 0;
+        st_data.f_ctrl_trgtAcc      = st_Info.f_mot_trgtAcc3 * (-1.0f);        // 減速
+        st_data.f_ctrl_nowAcc       = st_Info.f_mot_trgtAcc3 * (-1.0f);
+        st_data.f_ctrl_now          = st_Info.f_mot_trgt - st_Info.f_mot_jerk * f_calcTime * f_calcTime / 2.0f;
+        st_data.f_ctrl_trgt         = st_Info.f_mot_last + st_Info.f_mot_jerk * f_calcTime * f_calcTime / 2.0f;           // 立ち下げ手前の目標速度
+        st_data.f_ctrl_nowDist      = st_data.f_ctrl_dist;          // 前区間の完了位置
+        // 【修正】第2減速完了位置：全体移動距離 - (最終速度*t_j + 1/6*jerk*t_j^3)
+        st_data.f_ctrl_dist         = st_Info.f_mot_dist - (st_data.f_ctrl_trgt * f_calcTime - st_Info.f_mot_trgtAcc3 * f_calcTime * f_calcTime / 6.0f);
+        st_data.f_ctrl_jerkAngle    = 0;
+        st_data.f_ctrl_nowAccAngle  = 0;
+        st_data.f_ctrl_trgtAccAngle = 0;
+        st_data.f_ctrl_nowAngleS    = 0;
+        st_data.f_ctrl_trgtAngleS   = 0;
+        st_data.f_ctrl_nowAngle     = 0;
+        st_data.f_ctrl_angle        = 0;
+        st_data.f_ctrl_time         = 0;
+        CTRL_setData( &st_data );                           // データセット
+        while( Get_NowDist() < st_data.f_ctrl_dist ){       // 指定距離到達待ち
+            if( SYS_isOutOfCtrl() == TRUE ){
+                CTRL_stop();
+                DCM_brakeMot( DCM_R );      
+                DCM_brakeMot( DCM_L );      
+                break;
+            }               
+            bl_SetWalledge = MOT_setWallEdgeDist();
+            if(bl_SetWalledge == TRUE)break;
 
-	/* ------ */
-	/*  dec - jerk  */
-	/* ------ */
-	if( ( en_type != MOT_ACC_CONST ) && ( en_type != MOT_ACC_CONST_CUSTOM ) ){
+            if((EscapeWait > 2.0f) && (SearchFlag == TRUE))break;
+        }
 
-		if( MOT_GO_ST_NORMAL == en_goType ){
-			st_data.en_ctrl_type		= CTRL_DEC;
-		}
-		else{
-			st_data.en_ctrl_type		= CTRL_SKEW_DEC;
-		}
-		f_calcTime 					= st_Info.f_mot_trgtAcc3/st_Info.f_mot_jerk;
-		st_data.f_ctrl_jerk			= st_Info.f_mot_jerk*(-1.0) ;
-		st_data.f_ctrl_trgtAcc		= st_Info.f_mot_trgtAcc3*(-1.0);		// 減速
-		st_data.f_ctrl_nowAcc		= 0;
-		st_data.f_ctrl_now			= st_Info.f_mot_trgt;			// 現在速度
-		st_data.f_ctrl_trgt			= st_Info.f_mot_trgt - st_Info.f_mot_jerk*f_calcTime*f_calcTime/2.0f;			// 最終速度
-		st_data.f_ctrl_nowDist		= st_Info.f_mot_l1_2;			// 等速完了位置
-		st_data.f_ctrl_dist			= st_Info.f_mot_l1_2 + (st_data.f_ctrl_trgt*f_calcTime-st_data.f_ctrl_trgtAcc*f_calcTime*f_calcTime/6.0);			// 全移動完了位置
-		st_data.f_ctrl_jerkAngle		= 0;
-		st_data.f_ctrl_nowAccAngle		= 0;
-		st_data.f_ctrl_trgtAccAngle		= 0;				// 角加速度
-		st_data.f_ctrl_nowAngleS		= 0;						// 現在角速度
-		st_data.f_ctrl_trgtAngleS		= 0;						// 目標角度
-		st_data.f_ctrl_nowAngle		= 0;						// 現在角度
-		st_data.f_ctrl_angle			= 0;						// 目標角度
-		st_data.f_ctrl_time 			= 0;						// 目標時間 [sec] ← 指定しない
-		CTRL_setData( &st_data );							// データセット
-		while( Get_NowDist() < ( st_data.f_ctrl_dist ) ){		// 指定距離到達待ち
-			if( SYS_isOutOfCtrl() == TRUE ){
-				CTRL_stop();
-				DCM_brakeMot( DCM_R );		
-				DCM_brakeMot( DCM_L );		
-				break;
-			}				
-			bl_SetWalledge = MOT_setWallEdgeDist();
-			if(bl_SetWalledge == TRUE)break;
-			
+        //dec + accjerk
+        st_data.f_ctrl_jerk         = st_Info.f_mot_jerk;
+        st_data.f_ctrl_trgtAcc      = 0;        // 減速完了
+        st_data.f_ctrl_nowAcc       = st_Info.f_mot_trgtAcc3 * (-1.0f);
+        st_data.f_ctrl_now          = st_Info.f_mot_last + st_Info.f_mot_jerk * f_calcTime * f_calcTime / 2.0f;
+        st_data.f_ctrl_trgt         = st_Info.f_mot_last;           // 最終速度
+        st_data.f_ctrl_nowDist      = st_data.f_ctrl_dist;          // 等速完了位置
+        st_data.f_ctrl_dist         = st_Info.f_mot_dist;           // 全移動完了位置
+        st_data.f_ctrl_jerkAngle    = 0;
+        st_data.f_ctrl_nowAccAngle  = 0;
+        st_data.f_ctrl_trgtAccAngle = 0;
+        st_data.f_ctrl_nowAngleS    = 0;
+        st_data.f_ctrl_trgtAngleS   = 0;
+        st_data.f_ctrl_nowAngle     = 0;
+        st_data.f_ctrl_angle        = 0;
+        st_data.f_ctrl_time         = 0;
+        CTRL_setData( &st_data );                           // データセット
+        while( Get_NowDist() < st_data.f_ctrl_dist ){       // 指定距離到達待ち
+            if( SYS_isOutOfCtrl() == TRUE ){
+                CTRL_stop();
+                DCM_brakeMot( DCM_R );      
+                DCM_brakeMot( DCM_L );      
+                break;
+            }               
+            bl_SetWalledge = MOT_setWallEdgeDist();
+            if(bl_SetWalledge == TRUE)break;
 
-		}
+            if((EscapeWait > 2.0f) && (SearchFlag == TRUE))break;
+        }
 
-		//dec
-		st_data.f_ctrl_jerk			= 0 ;
-		st_data.f_ctrl_trgtAcc		= st_Info.f_mot_trgtAcc3*(-1.0);		// 減速
-		st_data.f_ctrl_nowAcc		= st_Info.f_mot_trgtAcc3*(-1.0);
-		st_data.f_ctrl_now			= st_data.f_ctrl_trgt;			// 現在速度
-		st_data.f_ctrl_trgt			= st_Info.f_mot_last + st_Info.f_mot_jerk*f_calcTime*f_calcTime/2.0f;			// 最終速度
-		st_data.f_ctrl_nowDist		= st_data.f_ctrl_dist;			// 等速完了位置
-		st_data.f_ctrl_dist			= st_Info.f_mot_dist - st_data.f_ctrl_trgtAcc*f_calcTime*f_calcTime/6.0;			// 全移動完了位置
-		st_data.f_ctrl_jerkAngle		= 0;
-		st_data.f_ctrl_nowAccAngle		= 0;
-		st_data.f_ctrl_trgtAccAngle		= 0;				// 角加速度
-		st_data.f_ctrl_nowAngleS		= 0;						// 現在角速度
-		st_data.f_ctrl_trgtAngleS		= 0;						// 目標角度
-		st_data.f_ctrl_nowAngle		= 0;						// 現在角度
-		st_data.f_ctrl_angle			= 0;						// 目標角度
-		st_data.f_ctrl_time 			= 0;						// 目標時間 [sec] ← 指定しない
-		CTRL_setData( &st_data );							// データセット
-		while( Get_NowDist() < ( st_data.f_ctrl_dist ) ){		// 指定距離到達待ち
-			if( SYS_isOutOfCtrl() == TRUE ){
-				CTRL_stop();
-				DCM_brakeMot( DCM_R );		
-				DCM_brakeMot( DCM_L );		
-				break;
-			}				
-			bl_SetWalledge = MOT_setWallEdgeDist();
-			if(bl_SetWalledge == TRUE)break;
+    }
 
-			if((EscapeWait>2.0)&&(SearchFlag == TRUE))break;
+    /* -------------------- */
+    /*  const walledge      */
+    /* -------------------- */
+    /* not found edge */
+    if( ( en_WallEdge != MOT_WALL_EDGE_NONE ) && ( bl_IsWallEdge == FALSE )  ){
+        st_data.en_ctrl_type            = CTRL_CONST;
+        st_data.f_ctrl_jerk         = 0;
+        st_data.f_ctrl_trgtAcc      = 0;        // 加速度指定
+        st_data.f_ctrl_nowAcc       = 0;
+        st_data.f_ctrl_now          = st_Info.f_mot_last;           // 現在速度
+        st_data.f_ctrl_trgt         = st_Info.f_mot_last;           // 目標速度
+        st_data.f_ctrl_nowDist      = Get_NowDist();                // 現在位置
+        st_data.f_ctrl_dist         = Get_NowDist() + 0.045f;   // 等速完了位置（90.0f：壁切れをどこまで救うかの距離）
+        st_data.f_ctrl_jerkAngle    = 0;
+        st_data.f_ctrl_nowAccAngle  = 0;
+        st_data.f_ctrl_trgtAccAngle = 0;                // 角加速度
+        st_data.f_ctrl_nowAngleS    = 0;                        // 現在角速度
+        st_data.f_ctrl_trgtAngleS   = 0;                        // 目標角度
+        st_data.f_ctrl_nowAngle     = 0;                        // 現在角度
+        st_data.f_ctrl_angle        = 0;                        // 目標角度
+        st_data.f_ctrl_time         = 0;                        // 目標時間 [sec]
+        CTRL_clrData();                                     // マウスの現在位置/角度をクリア
+        CTRL_setData( &st_data );                           // データセット
+        while( Get_NowDist() < st_data.f_ctrl_dist ){               // 指定距離到達待ち
+            if( SYS_isOutOfCtrl() == TRUE ){
+                CTRL_stop();
+                DCM_brakeMot( DCM_R );      
+                DCM_brakeMot( DCM_L );      
+                break;
+            }               
+            if( MOT_setWallEdgeDist_LoopWait() == TRUE ) break; // 壁切れ補正を実行する距離を設定
+        }
+    }
+    /* straight for edge */
+    if( ( MOT_GO_ST_NORMAL == en_goType ) &&                // 直進時に追加動作が必要な場合にしか実施しない
+        ( f_WallEdgeAddDist != 0.0f ) &&
+        ( f_fin != 0.0f )
+    ){
+        bl_SetWalledge = FALSE;
 
-		}
+        st_data.en_ctrl_type            = CTRL_CONST;
+        st_data.f_ctrl_jerk         = 0;
+        st_data.f_ctrl_trgtAcc      = 0;        // 加速度指定
+        st_data.f_ctrl_nowAcc       = 0;
+        st_data.f_ctrl_now          = st_Info.f_mot_last;           // 現在速度
+        st_data.f_ctrl_trgt         = st_Info.f_mot_last;           // 目標速度
+        st_data.f_ctrl_nowDist      = 0;                        // 現在位置
+        st_data.f_ctrl_dist         = f_WallEdgeAddDist;        // 等速完了位置
+        st_data.f_ctrl_jerkAngle    = 0;
+        st_data.f_ctrl_nowAccAngle  = 0;
+        st_data.f_ctrl_trgtAccAngle = 0;                // 角加速度
+        st_data.f_ctrl_nowAngleS    = 0;                        // 現在角速度
+        st_data.f_ctrl_trgtAngleS   = 0;                        // 目標角度
+        st_data.f_ctrl_nowAngle     = 0;                        // 現在角度
+        st_data.f_ctrl_angle        = 0;                        // 目標角度
+        st_data.f_ctrl_time         = 0;                        // 目標時間 [sec]
+        CTRL_clrData();                                     // マウスの現在位置/角度をクリア
+        CTRL_setData( &st_data );                           // データセット
+        while( Get_NowDist() < st_data.f_ctrl_dist ){           // 指定距離到達待ち
+            if( SYS_isOutOfCtrl() == TRUE ){
+                CTRL_stop();
+                DCM_brakeMot( DCM_R );      
+                DCM_brakeMot( DCM_L );      
+                break;
+            }               
+        }
+    }
 
-		//dec + accjerk
-		st_data.f_ctrl_jerk			= st_Info.f_mot_jerk ;
-		st_data.f_ctrl_trgtAcc		= 0;		// 減速
-		st_data.f_ctrl_nowAcc		= st_Info.f_mot_trgtAcc3*(-1.0);
-		st_data.f_ctrl_now			= st_data.f_ctrl_trgt;			// 現在速度
-		st_data.f_ctrl_trgt			= st_Info.f_mot_last;			// 最終速度
-		st_data.f_ctrl_nowDist		= st_data.f_ctrl_dist;			// 等速完了位置
-		st_data.f_ctrl_dist			= st_Info.f_mot_dist;			// 全移動完了位置
-		st_data.f_ctrl_jerkAngle		= 0;
-		st_data.f_ctrl_nowAccAngle		= 0;
-		st_data.f_ctrl_trgtAccAngle		= 0;				// 角加速度
-		st_data.f_ctrl_nowAngleS		= 0;						// 現在角速度
-		st_data.f_ctrl_trgtAngleS		= 0;						// 目標角度
-		st_data.f_ctrl_nowAngle		= 0;						// 現在角度
-		st_data.f_ctrl_angle			= 0;						// 目標角度
-		st_data.f_ctrl_time 			= 0;						// 目標時間 [sec] ← 指定しない
-		CTRL_setData( &st_data );							// データセット
-		while( Get_NowDist() < ( st_data.f_ctrl_dist ) ){		// 指定距離到達待ち
-			if( SYS_isOutOfCtrl() == TRUE ){
-				CTRL_stop();
-				DCM_brakeMot( DCM_R );		
-				DCM_brakeMot( DCM_L );		
-				break;
-			}				
-			bl_SetWalledge = MOT_setWallEdgeDist();
-			if(bl_SetWalledge == TRUE)break;
+    /* stop */
+    if( 0.0f == f_fin ){
+        LL_mDelay(100);         
+        CTRL_stop();                
+        DCM_brakeMot( DCM_R );  
+        DCM_brakeMot( DCM_L );  
+    }
 
-			if((EscapeWait>2.0)&&(SearchFlag == TRUE))break;
-		}
-
-	}
-
-	/* -------------------- */
-	/*  const walledge      */
-	/* -------------------- */
-	/* not found edge */
-	if( ( en_WallEdge != MOT_WALL_EDGE_NONE ) && ( bl_IsWallEdge == FALSE )  ){
-		st_data.en_ctrl_type			= CTRL_CONST;
-		st_data.f_ctrl_jerk			= 0;
-		st_data.f_ctrl_trgtAcc		= 0;		// 加速度指定
-		st_data.f_ctrl_nowAcc		= 0;
-		st_data.f_ctrl_now			= st_Info.f_mot_last;			// 現在速度
-		st_data.f_ctrl_trgt			= st_Info.f_mot_last;			// 目標速度
-		st_data.f_ctrl_nowDist		= Get_NowDist();				// 現在位置
-		st_data.f_ctrl_dist			= Get_NowDist() + 0.045f;	// 等速完了位置（90.0f：壁切れをどこまで救うかの距離）、ここではf_NowDistをクリアしてはいけない。
-		st_data.f_ctrl_jerkAngle		= 0;
-		st_data.f_ctrl_nowAccAngle		= 0;
-		st_data.f_ctrl_trgtAccAngle		= 0;				// 角加速度
-		st_data.f_ctrl_nowAngleS		= 0;						// 現在角速度
-		st_data.f_ctrl_trgtAngleS	= 0;						// 目標角度
-		st_data.f_ctrl_nowAngle		= 0;						// 現在角度
-		st_data.f_ctrl_angle			= 0;						// 目標角度
-		st_data.f_ctrl_time 			= 0;						// 目標時間 [sec] ← 指定しない
-		CTRL_clrData();										// マウスの現在位置/角度をクリア
-		CTRL_setData( &st_data );							// データセット
-		while( Get_NowDist() < st_data.f_ctrl_dist ){				// 指定距離到達待ち
-			if( SYS_isOutOfCtrl() == TRUE ){
-				CTRL_stop();
-				DCM_brakeMot( DCM_R );		
-				DCM_brakeMot( DCM_L );		
-				break;
-			}				
-			if( MOT_setWallEdgeDist_LoopWait() == TRUE ) break;	// 壁切れ補正を実行する距離を設定
-		}
-	}
-	/* straight for edge */
-	if( ( MOT_GO_ST_NORMAL == en_goType ) &&				// 直進時に追加動作が必要な場合にしか実施しない
-		( f_WallEdgeAddDist != 0.0f ) &&
-		( f_fin != 0.0f )
-	){
-		bl_SetWalledge = FALSE;
-
-		st_data.en_ctrl_type			= CTRL_CONST;
-		st_data.f_ctrl_jerk			= 0;
-		st_data.f_ctrl_trgtAcc		= 0;		// 加速度指定
-		st_data.f_ctrl_nowAcc		= 0;
-		st_data.f_ctrl_now			= st_Info.f_mot_last;			// 現在速度
-		st_data.f_ctrl_trgt			= st_Info.f_mot_last;			// 目標速度
-		st_data.f_ctrl_nowDist		= 0;						// 現在位置
-		st_data.f_ctrl_dist			= f_WallEdgeAddDist;		// 等速完了位置
-		st_data.f_ctrl_jerkAngle		= 0;
-		st_data.f_ctrl_nowAccAngle		= 0;
-		st_data.f_ctrl_trgtAccAngle		= 0;				// 角加速度
-		st_data.f_ctrl_nowAngleS		= 0;						// 現在角速度
-		st_data.f_ctrl_trgtAngleS	= 0;						// 目標角度
-		st_data.f_ctrl_nowAngle		= 0;						// 現在角度
-		st_data.f_ctrl_angle			= 0;						// 目標角度
-		st_data.f_ctrl_time 			= 0;						// 目標時間 [sec] ← 指定しない
-		CTRL_clrData();										// マウスの現在位置/角度をクリア
-		CTRL_setData( &st_data );							// データセット
-		while( Get_NowDist() < st_data.f_ctrl_dist ){			// 指定距離到達待ち
-			if( SYS_isOutOfCtrl() == TRUE ){
-				CTRL_stop();
-				DCM_brakeMot( DCM_R );		
-				DCM_brakeMot( DCM_L );		
-				break;
-			}				
-		}
-	}
-
-	/* stop */
-	if( 0.0f == f_fin ){
-		LL_mDelay(100);			
-	 	CTRL_stop();				
-		DCM_brakeMot( DCM_R );	
-		DCM_brakeMot( DCM_L );	
-	}
-
-	f_MotNowSpeed = f_fin;		
-	GYRO_endErrChkAngle();
-//	CTRL_clrNowData();
-	CTRL_setNowData_Err(/*st_data.f_dist,*/st_data.f_ctrl_angle);
+    f_MotNowSpeed = f_fin;      
+    GYRO_endErrChkAngle();
+    CTRL_setNowData_Err(st_data.f_ctrl_angle);
 }
 /* ====================================================================
  * ヘルパー関数: S字加速/減速に必要な「厳密な移動距離」を計算
