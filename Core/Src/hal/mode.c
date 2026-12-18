@@ -364,7 +364,7 @@ void MODE_exe_m0( void )
 			log_flag_on();
 
 			MOT_setTrgtSpeed( SEARCH_SPEED );
-			MOT_goBlock_FinSpeed(15.0, 0);
+			MOT_goBlock_FinSpeed(2.0, 0);
 
 //			MOT_turn(MOT_R90);
 /*			
