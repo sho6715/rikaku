@@ -25,8 +25,8 @@
 
 #define R_FRONT_REF					(985)
 #define L_FRONT_REF					(750)//( 210 )
-#define R_SIDE_REF					(280)//( 240 )
-#define L_SIDE_REF					(350)//( 200 )
+#define R_SIDE_REF					(270)//( 240 )
+#define L_SIDE_REF					(330)//( 200 )
 #define R_FRONT_WALL					(90)//( 45 )
 #define L_FRONT_WALL					(75)//( 45 )
 #define R_SIDE_WALL					(95)//( 110 )
@@ -37,8 +37,8 @@
 #define L_FRONT_SKEW_ERR2				( 160 )
 #define R_FRONT_SKEW_ERR3				( 250 )
 #define L_FRONT_SKEW_ERR3				( 250 )
-#define R_FRONT_CTRL					(150)//( 370 )	//maekabehoseiniryuuyou
-#define L_FRONT_CTRL					(130)//( 300 )
+#define R_FRONT_CTRL					(140)//( 370 )	//maekabehoseiniryuuyou
+#define L_FRONT_CTRL					(120)//( 300 )
 #define R_FRONT_NOCTRL					(1300)//( 530 )
 #define L_FRONT_NOCTRL					(1000)//( 450 )
 
